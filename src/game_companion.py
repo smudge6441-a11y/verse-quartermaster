@@ -14,8 +14,8 @@
 The files are in gamelog.DATA. Settings are "game" in the app's config.json. "enabled" (the page's
 Game companion switch) turns all of it on or off; it's off for a new install, and on for a setup
 from before it existed. Everything that reads the screen, drives lights or opens other apps is off
-unless turned on there too ("signalrgb" and "overlay" are the page's SignalRGB and Scan overlay
-switches):
+unless turned on there too ("signalrgb", "overlay" and "pricecheck" are the page's SignalRGB, Scan
+overlay and Price check switches):
   {"game": {"enabled": true, "scans": true, "overlay": true, "crimestat": true, "lights": true, "signalrgb": true,
             "open_datascreen": true, "close_with_game": true}}
 The screen reading needs numpy, Pillow and the winrt packages (built into the Windows exe)."""
@@ -52,7 +52,10 @@ DEFAULTS = {
     "scans": False, "scan_on_request": True,
     # the scans in a small box over the game (scan_overlay.py), for no data screen: scans while the
     # game runs, whatever the data screen asks; overlay_pos is where it was dragged to
-    "overlay": False, "overlay_pos": None, "scan_types": ["Ship", "Asteroid", "ROC", "FPS", "Salvage"],
+    "overlay": False, "overlay_pos": None,
+    # price check (pricecheck.py): hover an item's name in game, press the key, its UEX prices show in
+    # the overlay box for a while
+    "pricecheck": False, "pricecheck_key": "F8", "scan_types": ["Ship", "Asteroid", "ROC", "FPS", "Salvage"],
     # read the CrimeStat badge off the screen
     "crimestat": False,
     # threat lights (see ThreatLights) and their OpenRGB profiles; "signalrgb" (the page's switch)
@@ -926,6 +929,9 @@ class Companion:
         self.paused = False           # turned off on the page: tidied up, waiting to be turned on
         self.threat_with = None       # whether self.threat was made to use SignalRGB
         self.overlay = None           # scan_overlay.ScanOverlay, made when it's first turned on
+        self.items = None             # () -> the item finder's items or None; set by the server
+        self.pricer = None            # pricecheck.PriceCheck while price check is on
+        self.price_card, self.price_until = None, 0.0
         game = cfg.get("game")
         if isinstance(game, dict) and "enabled" not in game:
             # set up before the switches: it was on, and its lights were SignalRGB's
@@ -962,6 +968,10 @@ class Companion:
             self.threat.off()
             self.threat = None
         self._scans = None            # the overlay hides
+        self.price_card = None
+        if self.pricer:
+            self.pricer.stop()
+            self.pricer = None
         for reader in (self.scanner, self.crimestat):
             if reader:
                 reader.stop()
@@ -969,7 +979,7 @@ class Companion:
     def set_switches(self, p):
         """The page's switches: {"enabled": bool, "signalrgb": bool, "overlay": bool}, any of them."""
         game = dict(self.app_cfg.get("game") or {})
-        for k in ("enabled", "signalrgb", "overlay"):
+        for k in ("enabled", "signalrgb", "overlay", "pricecheck"):
             if isinstance(p.get(k), bool):
                 game[k] = p[k]
         self.app_cfg["game"] = game
@@ -1043,8 +1053,16 @@ class Companion:
         if self.sc_seen:
             self.write_stats()
         self.write_scans()
-        if cfg["overlay"] and self.overlay is None and WINDOWS:
+        if (cfg["overlay"] or cfg["pricecheck"]) and self.overlay is None and WINDOWS:
             self.make_overlay(cfg)
+        if cfg["pricecheck"] and self.pricer is None and self.overlay and self.items:
+            import pricecheck
+            self.pricer = pricecheck.PriceCheck(self.items, self.overlay.rect, self.show_price,
+                                                cfg["pricecheck_key"])
+            log(f"price check: on ({cfg['pricecheck_key']})")
+        elif not cfg["pricecheck"] and self.pricer:
+            self.pricer.stop()
+            self.pricer, self.price_card = None, None
 
     def watch_game(self, cfg):
         """The game starting and stopping: the data screen, and the screen readers."""
@@ -1106,12 +1124,24 @@ class Companion:
         self.overlay = scan_overlay.ScanOverlay(self.overlay_state, cfg["overlay_pos"], self.save_overlay_pos)
         log("scan overlay: ready")
 
+    def show_price(self, card):
+        """A price check's card (pricecheck.PriceCheck), shown in the overlay for pricecheck.SHOW_S."""
+        import pricecheck
+        self.price_card, self.price_until = card, time.monotonic() + pricecheck.SHOW_S
+        if card.get("name"):
+            log(f"price check: {card['name']}" + (" (closest match)" if card.get("closest") else ""))
+
     def overlay_state(self):
-        """What the overlay shows: the scans while the game runs and it's turned on, else None (hidden)."""
+        """What the overlay shows while the game runs: a price check's card for a while, else the scans
+        if the scan overlay is on, else nothing (hidden)."""
         cfg = self.cfg
-        if not (cfg["enabled"] and cfg["overlay"] and self.sc_seen and self._scans):
+        if not (cfg["enabled"] and self.sc_seen):
             return None
-        return self._scans
+        if self.price_card and time.monotonic() < self.price_until:
+            return {"price": self.price_card}
+        if cfg["overlay"] and self._scans:
+            return self._scans
+        return None
 
     def save_overlay_pos(self, pos):
         game = dict(self.app_cfg.get("game") or {})
@@ -1258,7 +1288,8 @@ class Companion:
     def status(self):
         """For the page: what's on and what it's doing."""
         cfg = self.cfg
-        return {"enabled": cfg["enabled"], "signalrgb": cfg["signalrgb"], "overlay": cfg["overlay"], "game": self.sc_seen, "log": str(gamelog.GAME_LOG) if self.tail else None,
+        return {"enabled": cfg["enabled"], "signalrgb": cfg["signalrgb"], "overlay": cfg["overlay"], "pricecheck": cfg["pricecheck"],
+                "pricecheck_key": cfg["pricecheck_key"], "game": self.sc_seen, "log": str(gamelog.GAME_LOG) if self.tail else None,
                 "version": self.session.version, "scans": cfg["scans"],
                 "scanning": bool(self.scanner and self.scanner.running), "crimestat": cfg["crimestat"],
                 "lights": cfg["lights"], "open_datascreen": cfg["open_datascreen"], "open_window": cfg["open_window"],

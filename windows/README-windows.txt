@@ -33,6 +33,8 @@ The switches at the top right turn on the parts that follow the game:
   Game companion - money, cargo and your sessions while the game runs
   Scan overlay   - your mining and salvage scans in a small box over the
                    game (play in Borderless mode)
+  Price check    - hover an item's name in game and press F8 to see its
+                   UEX prices in the overlay box
   SignalRGB      - your lights go amber when targeted, red when locked or hit
 They need the game's live data turned on once: add this line to user.cfg
 in your game folder (e.g. ...\StarCitizen\LIVE\user.cfg) and restart:

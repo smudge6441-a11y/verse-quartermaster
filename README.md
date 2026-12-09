@@ -270,6 +270,9 @@ game for it: [GAME-SETUP.md](GAME-SETUP.md).
   - **Scan overlay** (`overlay`): mining and salvage scans in a small always-on-top box over the game
     (`scan_overlay.py`), for when there's no data screen; it scans while the game runs and is in front,
     and never takes the game's focus. Drag it to move it (`overlay_pos`). Needs Borderless or Windowed.
+  - **Price check** (`pricecheck`, key `pricecheck_key`, F8): hover an item's name in game and press the
+    key; it's read off the screen around the pointer (`pricecheck.py`), matched to the Item finder's names
+    and shown with its UEX shop and player-market prices in the overlay box for a few seconds.
   - **SignalRGB** (`signalrgb`): the threat lights below, through SignalRGB.
 - **Off unless turned on**, in `config.json` under `"game"`:
   `{"scans": true, "crimestat": true, "lights": true, "open_datascreen": true, "open_window": true, "close_with_game": true}`

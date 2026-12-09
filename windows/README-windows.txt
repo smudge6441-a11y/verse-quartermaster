@@ -27,6 +27,18 @@ window, or your default browser). It runs a small server on this PC only
 (127.0.0.1), so nothing on the internet can reach it. Closing the window
 leaves it running for sale alerts; click Quit at the top right to stop it.
 
+While you play
+--------------
+The switches at the top right turn on the parts that follow the game:
+  Game companion - money, cargo and your sessions while the game runs
+  Scan overlay   - your mining and salvage scans in a small box over the
+                   game (play in Borderless mode)
+  SignalRGB      - your lights go amber when targeted, red when locked or hit
+They need the game's live data turned on once: add this line to user.cfg
+in your game folder (e.g. ...\StarCitizen\LIVE\user.cfg) and restart:
+  server.game.telemetry.enabled = 1
+Step by step: https://github.com/smudge6441-a11y/verse-quartermaster/blob/main/GAME-SETUP.md
+
 Data and settings are kept in %LOCALAPPDATA%\sc-trade, %LOCALAPPDATA%\sc-loadout and
 %LOCALAPPDATA%\sc-planner.
 

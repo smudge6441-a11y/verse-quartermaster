@@ -26,7 +26,7 @@ from web_common import CONFIG, Config
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(getattr(sys, "_MEIPASS", HERE), "web")
 AUTHOR = "Valkyrie_41"
-VERSION = "2.1.1"
+VERSION = "2.2.0"
 APP_ID = "verse-quartermaster"
 
 

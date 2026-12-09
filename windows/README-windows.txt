@@ -1,4 +1,4 @@
-Verse Quartermaster 2.1.1 (Windows)
+Verse Quartermaster 2.2.0 (Windows)
 ====================================
 By Valkyrie_41
 

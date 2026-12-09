@@ -133,13 +133,14 @@ def write_log(path, kvs, seq, delete=()):
         f.write(out)
 
 
-def write(folder, hangar=HANGAR, buyback=BUYBACK, packs=None):
+def write(folder, hangar=HANGAR, buyback=BUYBACK, packs=None, keys=("hangar.snapshot", "buyback.snapshot")):
+    """keys: where the extension keeps them; Hangar Manager 1.2.0 on uses ("hangar.items", "buyback.items")."""
     os.makedirs(folder, exist_ok=True)
     enc = lambda d: json.dumps(d).encode()
     # Older values in a table, newer ones in the log, as LevelDB keeps them
     write_table(os.path.join(folder, "000005.ldb"), {b"hangar.snapshot": enc(OLD), b"settings.theme": b'"rsi"',
                                                      b"stale.key": b'"x"'}, 10)
-    log = {b"hangar.snapshot": enc(hangar), b"buyback.snapshot": enc(buyback)}
+    log = {keys[0].encode(): enc(hangar), keys[1].encode(): enc(buyback)}
     if packs is not None:     # the pledge store's packs, as the user's own build of the extension keeps them
         log[b"packs.snapshot"] = enc(packs)
     write_log(os.path.join(folder, "000007.log"), log, 50, delete=[b"stale.key"])

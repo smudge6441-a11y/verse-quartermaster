@@ -58,6 +58,19 @@ kinds = [(b["type"], b.get("active", False), b["value"]) for b in x["buyback"]]
 check(kinds == [("upgrade", True, 490.0), ("upgrade", False, 0.0), ("ship", False, 175.0)], f"CCUs and buy-back {kinds}")
 check(x["synced"] == "2026-11-07T09:30:00.000Z", "synced time")
 
+# Hangar Manager 1.2.0 on keeps them under new keys: a fresh install has only those
+base12 = tempfile.mkdtemp(prefix="vq-hm12-")
+fake_hangar.write(fake_hangar.edge_folder(base12), keys=("hangar.items", "buyback.items"))
+try:
+    _b, _p, _f, h12, bb12 = hm.find(base12)
+    x12 = hm.read(h12, bb12)
+    check([s["name"] for s in x12["ships"]] == names and len(x12["buyback"]) == 3, "1.2.0's hangar.items and buyback.items read")
+except hm.NotFound:
+    check(False, "1.2.0's hangar.items found")
+other12 = os.path.join(os.path.dirname(fake_hangar.edge_folder(base12)), "abcdefabcdefabcdefabcdefabcdefab")
+fake_hangar.write(other12, keys=("hangar.items", "buyback.items"))
+check(len(hm.stores(base12)) == 2, "unpacked 1.2.0 copy found by hangar.items")
+
 # An unpacked copy of the extension has another id: found by its contents
 other = os.path.join(os.path.dirname(folder), "abcdefabcdefabcdefabcdefabcdefab")
 fake_hangar.write(other)

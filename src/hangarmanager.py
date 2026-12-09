@@ -2,8 +2,9 @@
 https://github.com/exrelax/star-citizen-hangar-manager).
 
 The extension reads your pledges and buy-back from the RSI site while you're signed in, and keeps
-them in the browser's extension storage (chrome.storage.local), under "hangar.snapshot" and
-"buyback.snapshot". That storage is a LevelDB folder in the browser's profile:
+them in the browser's extension storage (chrome.storage.local), under "hangar.items" and
+"buyback.items" (1.2.0 on; "hangar.snapshot" and "buyback.snapshot" before, which 1.2.0 moves to the
+new keys, so a fresh install only ever has the new ones). That storage is a LevelDB folder in the browser's profile:
 
     %LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\<profile>\\Local Extension Settings\\<extension id>
 
@@ -23,7 +24,8 @@ from fleet import _ship, best_insurance
 
 EXTENSION_ID = "nofhjnkljndooegpllppamacogkikdjg"      # Chrome Web Store id; Edge installs from there too
 SITE = "https://exrelax.github.io/star-citizen-hangar-manager/"
-HANGAR_KEY, BUYBACK_KEY = b"hangar.snapshot", b"buyback.snapshot"
+# The newest key first: Hangar Manager 1.2.0 renamed them, and moves the old ones across
+HANGAR_KEYS, BUYBACK_KEYS = (b"hangar.items", b"hangar.snapshot"), (b"buyback.items", b"buyback.snapshot")
 PACKS_KEY = b"packs.snapshot"     # the user's own build of the extension adds this (see store_packs)
 # Profile roots: under %LOCALAPPDATA% on Windows (or a test's base), under ~ on Linux, where each
 # browser can be a system package (~/.config) or a Flatpak (~/.var/app/<id>/config)
@@ -239,7 +241,8 @@ def _has_hangar(folder):
         try:
             if os.path.getsize(path) < 64 * 1024 * 1024:
                 with open(path, "rb") as f:
-                    if HANGAR_KEY in f.read():
+                    data = f.read()
+                    if any(k in data for k in HANGAR_KEYS):
                         return True
         except OSError:
             pass
@@ -262,14 +265,23 @@ def _json(v):
         return None
 
 
+def _snapshot(kv, keys, check):
+    """The first of keys (newest name first) holding a value that passes check, as JSON, else None."""
+    for k in keys:
+        v = _json(kv[k]) if k in kv else None
+        if isinstance(v, dict) and check(v):
+            return v
+    return None
+
+
 def find(base=None):
     """The newest hangar among the browsers: (browser, profile, folder, hangar, buyback). Raises NotFound."""
     found = []
     for browser, profile, folder in stores(base):
         kv = read_store(folder)
-        hangar = _json(kv[HANGAR_KEY]) if HANGAR_KEY in kv else None
-        if isinstance(hangar, dict) and isinstance(hangar.get("pledges"), list):
-            bb = _json(kv[BUYBACK_KEY]) if BUYBACK_KEY in kv else None
+        hangar = _snapshot(kv, HANGAR_KEYS, lambda v: isinstance(v.get("pledges"), list))
+        if hangar:
+            bb = _snapshot(kv, BUYBACK_KEYS, lambda v: True)
             found.append((hangar.get("updatedAt") or hangar.get("syncedAt") or "", browser, profile, folder, hangar,
                           bb if isinstance(bb, dict) else None))
     if not found:

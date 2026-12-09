@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verse Quartermaster</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="icon.png" alt=""><span>Verse <b>Quartermaster</b></span></div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="fleet">My fleet</button>
+    <button data-tab="ccu">CCU planner</button>
+    <button data-tab="ships">Ship sales</button>
+    <button data-tab="loadout">Ship loadout</button>
+    <button data-tab="trade money">Make money</button>
+    <button data-tab="finder crafting wikelo">Items &amp; crafting</button>
+  </nav>
+  <div class="credit">
+    <label class="switch" title="Follow the game while it runs: money and cargo for the Trading tab, sessions,&#10;CrimeStat, and the stats and scans for a cockpit data screen. Off, it reads nothing."><input type="checkbox" id="sw-companion"> Game companion</label>
+    <label class="switch" title="Show mining and salvage scans in a small box over the game, for when you have no second screen.&#10;Play in Borderless or Windowed mode so it can sit on top; drag it where you like.&#10;Needs the game companion on."><input type="checkbox" id="sw-overlay"> Scan overlay</label>
+    <label class="switch" title="Turn your SignalRGB lights amber when you're targeted and red on a missile lock or a hit.&#10;Needs SignalRGB running, and the game companion on."><input type="checkbox" id="sw-signalrgb"> SignalRGB</label>
+    by <b id="author">Valkyrie_41</b> <button id="quit" class="quit" title="Stop Verse Quartermaster. Closing the window leaves it running, for sale alerts and the game-following parts.">Quit</button></div>
+</header>
+
+<main>
+
+<!-- ============================================================ My fleet -->
+<section class="tab" data-tab="fleet">
+  <div class="bar">
+    <button data-a="import" title="Read your hangar from the Hangar Manager browser extension (Edge, Chrome or Brave).&#10;Open its page on the RSI site first so it has your hangar. Ships from an earlier import&#10;are replaced; ships you added by hand are kept.">Import from Hangar Manager</button>
+    <label class="check"><input type="checkbox" data-c="auto"> Auto-import</label>
+    <button data-js="add-ship">Add ship…</button>
+    <button data-js="edit-ship" data-needs="one">Edit…</button>
+    <button data-js="remove-ship" data-needs="some">Remove</button>
+    <input type="search" data-c="search" class="wide" placeholder="Search your fleet… (e.g. Cutlass, mining, Drake, LTI)">
+    <label>Group by <select data-c="by"></select></label>
+    <label class="check" title="Hide concept ships that aren't in the game yet"><input type="checkbox" data-c="flyable"> Flyable only</label>
+    <span class="grow"></span>
+    <button data-a="refresh">Refresh ship data</button>
+  </div>
+  <div class="pages grow-y" data-group="fleetpage">
+    <nav><button data-p="ships">Ships</button><button data-p="mods" data-l="mods">Modules &amp; add-ons</button><button data-p="bb" data-l="bb">Buy-back &amp; CCUs</button></nav>
+    <div class="pane" data-pane="ships"><div class="tt" data-t="ships"></div></div>
+    <div class="pane" data-pane="mods"><div class="tt" data-t="mods"></div></div>
+    <div class="pane" data-pane="bb"><div class="tt" data-t="bb"></div></div>
+  </div>
+  <div class="status" data-x="status"></div>
+</section>
+
+<!-- ============================================================ CCU planner -->
+<section class="tab" data-tab="ccu">
+  <div class="bar">
+    <label class="wide">Add a target <div class="combo" data-c="add" title="Type a ship you want (or a pack) and pick it to add it to your list.&#10;Each one is planned from what you have: the cheapest CCU path, what's on sale now and what's warbond"></div></label>
+    <button data-js="target-up" data-needs="target" title="Move the picked target up the list">▲</button>
+    <button data-js="target-down" data-needs="target" title="Move the picked target down the list">▼</button>
+    <button data-js="target-from" data-needs="target" title="Where the picked target is upgraded from: the cheapest way,&#10;a ship of yours, or a target above it (a CCU ladder: you give that one up)">Start from…</button>
+    <button data-js="target-remove" data-needs="target" title="Take the picked target off the list">Remove</button>
+    <button data-js="packs" title="Add, edit or remove a pack by hand, for one that isn't listed">My packs…</button>
+  </div>
+  <div class="bar">
+    <label class="check" title="Count warbond ships and CCUs where UEX knows the warbond price.&#10;Warbonds are only on sale now and then, and need new money"><input type="checkbox" data-c="warbond"> Warbond</label>
+    <label class="check" title="Only buy or upgrade to ships, and use warbonds, that RSI's pledge store sells now.&#10;Untick to plan for a ship or warbond that comes back on sale"><input type="checkbox" data-c="on_sale"> On sale now</label>
+    <label class="check" title="Only plan upgrades of ships in your hangar: no buying a cheap ship, or buying one back, to upgrade from.&#10;CCUs in your buy-back still count when you tick Buy-back"><input type="checkbox" data-c="hangar"> Only from my ships</label>
+    <label class="check" title="Count CCUs and ships in your buy-back (from a Hangar Manager import on My fleet).&#10;CCUs in your hangar are always counted"><input type="checkbox" data-c="buyback"> Buy-back</label>
+    <label class="check" title="While the app runs, check RSI's pledge store for your target ships (every 15 minutes during IAE)&#10;and show a Windows notification when one goes on sale, gets store CCUs or a warbond.&#10;Alerts only: you buy in the store yourself"><input type="checkbox" data-c="alerts"> Sale alerts</label>
+  </div>
+  <div class="bar">
+    <label title="Store credit pays for anything but warbonds. Melting a pledge gives back what you paid as credit,&#10;but you lose its ships and insurance (it can be bought back later, at a price)">Pay with <select data-c="pay"></select></label>
+    <label title="On the RSI site: My Hangar → the store credit at the top">Store credit you have $<input type="number" data-c="credit" min="0" step="0.01" class="num"></label>
+    <button data-js="melting" title="Plan around melting pledges: pick the ones you will melt.&#10;Their ships stop counting as yours and their value is store credit for your targets,&#10;so you can melt a pack and get back only the ships you want">Pledges I'm melting…</button>
+    <button data-js="melts" title="Pick which of your pledges the plan may melt for store credit.&#10;At first every pledge may be melted except ones with lifetime insurance">Pledges I'd melt…</button>
+    <span class="grow"></span>
+    <button data-a="refresh">Refresh packs</button>
+  </div>
+  <div class="tt grow-y" data-t="targets"></div>
+  <div class="status" data-x="status"></div>
+</section>
+
+<!-- ============================================================ Ship sales -->
+<section class="tab" data-tab="ships">
+  <div class="bar">
+    <input type="search" data-c="search" class="wide" placeholder="Search ships… (e.g. Cutlass, Prospector, cargo, Drake)">
+    <label title="Shop: every ship each shop has.&#10;Ship: every shop that has each ship, cheapest first.">Group by <select data-c="by"></select></label>
+    <label>System <select data-c="system"></select></label>
+    <span class="grow"></span>
+    <button data-a="refresh">Refresh prices</button>
+  </div>
+  <div class="pages grow-y" data-group="shipspage" data-c="page">
+    <nav><button data-p="buy" data-l="buy">For sale</button><button data-p="rent" data-l="rent">Rentals</button></nav>
+    <div class="pane" data-pane="buy"><div class="tt" data-t="buy"></div></div>
+    <div class="pane" data-pane="rent"><div class="tt" data-t="rent"></div></div>
+  </div>
+  <div class="status" data-x="status"></div>
+</section>
+
+<!-- ============================================================ Ship loadout -->
+<section class="tab" data-tab="loadout">
+  <div class="bar">
+    <label class="wide">Ship <div class="combo" data-c="ship" title="Type to search. ★ ships are in My fleet.&#10;With Star Citizen 5.0 telemetry on, the ship you sit in is picked by itself."></div></label>
+    <label title="Prices and the shopping list from shops in this system">Shops in <select data-c="system"></select></label>
+    <label class="check" title="List only parts a shop sells (in the system above), so every part you pick can be bought.&#10;Off: also military and other parts from loot, missions and pledges."><input type="checkbox" data-c="shops_only"> Sold in shops only</label>
+    <span class="grow"></span>
+    <button data-a="reset" title="Put every part back to what the ship comes with">Back to stock</button>
+    <button data-a="refresh" title="Download ships, parts and shop prices again">Refresh data</button>
+  </div>
+  <div class="split h grow-y" data-split="loadout-h" data-sizes="42">
+    <div class="col">
+      <h2 class="rich" data-h="title">Loading…</h2>
+      <div class="rich note" data-h="totals"></div>
+      <div class="tt grow-y" data-t="slots"></div>
+    </div>
+    <div class="split v" data-split="loadout-v" data-sizes="70">
+      <div class="col">
+        <div class="rich" data-h="parts_head"></div>
+        <div class="tt grow-y" data-t="parts"></div>
+      </div>
+      <div class="rich detail" data-h="shop"></div>
+    </div>
+  </div>
+  <div class="status" data-x="status"></div>
+</section>
+
+<!-- ============================================================ Trading -->
+<section class="tab" data-tab="trade">
+  <div class="bar">
+    <label class="wide">Ship <div class="combo" data-c="ship"></div></label>
+    <label title="Filled in from the ship. Lower it if part of the hold is taken,&#10;or if you only want to risk so much cargo.">Cargo <input type="number" data-c="scu" min="0" class="num"> SCU</label>
+    <label title="aUEC you can spend on cargo. 0 = no limit.">Budget <input type="number" data-c="budget" min="0" step="10000" class="num wide-num"> aUEC</label>
+    <label class="check" title="Star Citizen 5.0 with game telemetry on: keep the budget at your aUEC balance in game.&#10;(server.game.telemetry.enabled = 1 in the game's user.cfg)"><input type="checkbox" data-c="live_budget"> Use my balance</label>
+    <span class="grow"></span>
+    <label class="check" title="Crowdsourced prices uploaded by players with the SC Trade Tools companion app.&#10;Where a report is newer than UEX's for the same terminal, its price and stock win."><input type="checkbox" data-c="sctt"> Use SC Trade Tools reports</label>
+    <button data-a="refresh">Refresh prices</button>
+  </div>
+  <div class="bar">
+    <label class="wide" title="Pick the terminal you're at to see what to buy here and where to take it.&#10;Anywhere: the best trips across the whole map.">I'm at <div class="combo" data-c="start"></div></label>
+    <label title="Where trips start. Untick Stay in one system to sell in other systems too.">System <select data-c="system"></select></label>
+    <label class="check" title="Don't suggest selling in another star system (jump points take a while)."><input type="checkbox" data-c="same"> Stay in one system</label>
+    <select data-c="loading" title="Auto-load: the terminal loads your ship for you (for a fee and a wait)&#10;instead of carrying boxes from the freight elevator by hand."></select>
+    <select data-c="sort" title="Profit per Gm favours short hops: better when you want lots of quick runs."></select>
+    <label title="Skip prices nobody has reported for longer than this.">Prices up to <select data-c="max_age"></select> old</label>
+    <label class="check"><input type="checkbox" data-c="illegal"> Illegal goods</label>
+    <label class="check" title="Cargo that decays over time or blows up in quantum travel."><input type="checkbox" data-c="volatile"> Volatile cargo</label>
+  </div>
+  <div class="pages grow-y" data-group="tradepage" data-c="page">
+    <nav><button data-p="routes">Trade routes</button><button data-p="sell">Sell my cargo</button></nav>
+    <div class="pane" data-pane="routes">
+      <div class="split v grow-y" data-split="trade-v" data-sizes="72">
+        <div class="tt" data-t="routes"></div>
+        <div class="rich detail" data-h="detail"></div>
+      </div>
+    </div>
+    <div class="pane" data-pane="sell">
+      <div class="bar">
+        <label title="Cargo you've bought in game and not sold yet, recorded from the game log while it runs (Star Citizen 5.0).&#10;Pick one to fill in what it is, how much, what you paid, and I'm at = where it's kept">Holding <select data-c="held"></select></label>
+        <button data-a="held_remove" title="Take the picked cargo off the record: lost, or sold somewhere the game didn't log it">Remove</button>
+      </div>
+      <div class="bar">
+        <label>I'm carrying <input type="number" data-c="cargo_scu" min="1" class="num"> SCU of</label>
+        <div class="combo wide" data-c="cargo"></div>
+        <label title="What you paid per SCU, to show your profit. Leave at 0 if you mined or looted it.">Paid <input type="number" data-c="paid" min="0" class="num"> aUEC / SCU</label>
+      </div>
+      <div class="split v grow-y" data-split="sell-v" data-sizes="72">
+        <div class="tt" data-t="sell"></div>
+        <div class="rich detail" data-h="sell_detail"></div>
+      </div>
+      <div class="note rich" data-h="price_check"></div>
+    </div>
+  </div>
+  <div class="status" data-x="status"></div>
+</section>
+
+<!-- ============================================================ Make money -->
+<section class="tab" data-tab="money">
+  <div class="bar">
+    <div class="rich summary grow" data-h="summary"></div>
+    <button data-a="refresh">Refresh</button>
+  </div>
+  <div class="pages grow-y" data-group="moneypage" data-c="page">
+    <nav><button data-p="missions">Missions</button><button data-p="salvage">Salvage</button><button data-p="hauling">Hauling</button><button data-p="orders">Buy orders</button><button data-p="mining">Mining</button><button data-p="refinery">Refinery jobs</button></nav>
+
+    <div class="pane" data-pane="missions">
+      <div class="bar">
+        <input type="search" data-c="m_search" class="wide" placeholder="Search missions… (e.g. bounty, Covalex, delivery, Hurston)">
+        <label>System <select data-c="m_system"></select></label>
+        <label class="check" title="Hide contracts whose pay the game works out when it offers them"><input type="checkbox" data-c="m_paid"> With pay listed</label>
+        <label class="check"><input type="checkbox" data-c="m_legal"> Legal only</label>
+        <label class="check" title="Hide contracts that need a higher rank than yours with the one giving them.&#10;Set your ranks with My reputation…; a giver you haven't set counts as a new start."><input type="checkbox" data-c="m_mine"> Only ones I can take</label>
+        <button data-js="ranks">My reputation…</button>
+        <label class="check"><input type="checkbox" data-c="m_repeat"> Repeatable only</label>
+      </div>
+      <div class="split v grow-y" data-split="missions-v" data-sizes="78">
+        <div class="tt" data-t="missions"></div>
+        <div class="rich detail" data-h="m_info"></div>
+      </div>
+    </div>
+
+    <div class="pane" data-pane="salvage">
+      <div class="bar">
+        <label class="wide">Ship <div class="combo" data-c="s_ship"></div></label>
+        <label>Salvage <select data-c="s_material"></select></label>
+        <label title="Only buyers and refineries in this system">System <select data-c="s_system"></select></label>
+        <button data-js="no-land" title="Mark the buyers and refineries picked in either table as places your ship can't land at (ships its size and bigger). They're hidden from then on">Can't land here</button>
+        <button data-js="no-land-list" title="The places you've marked as not fitting, to take a mark back">Places I can't land…</button>
+        <label title="How much you sell a run: your ship's cargo plus its salvage buffer, or less if you sell early">Hold <input type="number" data-c="s_hold" min="1" class="num"> SCU</label>
+        <label title="Finding a wreck and scraping until the hold is full. A rough guess to start with: time a run and put your own in">Minutes to fill <input type="number" data-c="s_fill" min="1" class="num"></label>
+        <label title="Flying to the buyer and selling">to sell <input type="number" data-c="s_sell" min="0" class="num"></label>
+        <label title="Construction materials only: how much of the raw salvage the refining job gives back as Construction Materials.&#10;Starts at 15%, measured on a Reclaimer load at ARC-L4 (Dinyx Solventation, 4.10.2): nobody publishes it.&#10;The refinery's own yield bonus (UEX) is added on top">Refined back <input type="number" data-c="s_rpct" min="0" max="100" step="1" class="num">%</label>
+        <label title="Construction materials only: what refining costs, aUEC for each SCU of raw salvage you put in.&#10;Starts at 8, measured on a Reclaimer load at ARC-L4 (5,375 aUEC for 672 SCU): put in what your own jobs cost">Refining <input type="number" data-c="s_rcost_scu" min="0" class="num"> aUEC/SCU</label>
+      </div>
+      <div class="split v grow-y" data-split="salvage-v" data-sizes="60">
+        <div class="tt" data-t="salvage"></div>
+        <div class="tt" data-t="s_refine"></div>
+      </div>
+      <div class="note" data-x="s_note"></div>
+      <div class="note rich" data-h="s_refine_note"></div>
+    </div>
+
+    <div class="pane" data-pane="hauling">
+      <div class="bar">
+        <label class="wide">Ship <div class="combo" data-c="h_ship"></div></label>
+        <button data-js="haul-add">Add contract</button>
+        <button data-js="haul-remove">Remove</button>
+      </div>
+      <div class="note">Type in the hauling contracts your mobiGlas offers. A contract bigger than your hold takes more trips, each as long as the minutes you give.</div>
+      <div class="tt grow-y" id="haul"></div>
+    </div>
+
+    <div class="pane" data-pane="orders">
+      <div class="bar">
+        <input type="search" data-c="o_search" class="wide" placeholder="Search what players want… (e.g. carinite, helmet, Killshot)">
+        <select data-c="o_way"></select>
+        <select data-c="o_section"></select>
+        <label>Shops and loot in <select data-c="o_system"></select></label>
+        <label class="check" title="Posts with a price far above the shops or the other buyers, or that are really selling. Hidden unless ticked"><input type="checkbox" data-c="o_odd"> Show odd posts</label>
+        <span class="grow"></span>
+        <button data-a="posts" title="Download the marketplace again (the rest comes from the Item finder)">Refresh posts</button>
+      </div>
+      <div class="split v grow-y" data-split="orders-v" data-sizes="58">
+        <div class="tt" data-t="orders"></div>
+        <div class="col">
+          <div class="row-flex">
+            <div class="rich grow" data-h="o_info"></div>
+            <div class="btns">
+              <button data-js="open-post" data-s="o_open" title="Message the buyer and agree the trade on uexcorp.space">Open post on UEX</button>
+              <button data-js="to-finder" data-s="o_finder">Show in Item finder</button>
+            </div>
+          </div>
+          <div class="pages grow-y" data-group="oways">
+            <nav><button data-p="loot">Loot it</button><button data-p="shops">Buy it in a shop</button><button data-p="make">Make it</button></nav>
+            <div class="pane" data-pane="loot"><div class="tt" data-t="o_loot"></div></div>
+            <div class="pane" data-pane="shops"><div class="tt" data-t="o_shops"></div></div>
+            <div class="pane" data-pane="make"><div class="tt" data-t="o_make"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="note" data-x="o_note"></div>
+    </div>
+
+    <div class="pane" data-pane="mining">
+      <div class="bar">
+        <input type="search" data-c="n_search" class="wide" placeholder="Search ores… (e.g. quantainium, laranite, legendary)">
+        <select data-c="n_kind" title="Ship mining (Prospector, MOLE, Arrastra), a ROC or other ground vehicle, or by hand with a multitool"></select>
+        <label title="Only places, buyers and refineries in this system">System <select data-c="n_system"></select></label>
+        <span class="grow"></span>
+        <button data-js="strata-key" title="Your free Strata API key, for where each ore is found">Strata key…</button>
+      </div>
+      <div class="split v grow-y" data-split="mining-v" data-sizes="50">
+        <div class="tt" data-t="n_ores"></div>
+        <div class="pages grow-y" data-group="nways">
+          <nav><button data-p="places">Best places to mine</button><button data-p="where" data-l="n_where_l">Where it is</button><button data-p="refine" data-l="n_refine_l">Refine and sell</button></nav>
+          <div class="pane" data-pane="places"><div class="tt" data-t="n_places"></div></div>
+          <div class="pane" data-pane="where"><div class="tt" data-t="n_where"></div></div>
+          <div class="pane" data-pane="refine">
+            <div class="split h grow-y" data-split="mining-h" data-sizes="45">
+              <div class="tt" data-t="n_refine"></div>
+              <div class="tt" data-t="n_sell"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="note rich" data-h="n_note"></div>
+    </div>
+
+    <div class="pane" data-pane="refinery">
+      <div class="bar">
+        <button data-js="job-add" title="A refinery job you've just started in the game">Add job</button>
+        <button data-js="job-edit" title="Change the picked job (or double-click it)">Edit…</button>
+        <button data-js="job-collect" title="Mark the picked jobs as picked up. Click again to take that back">Collected</button>
+        <button data-js="job-remove">Remove</button>
+        <label class="check" title="Show the jobs you've already picked up too"><input type="checkbox" data-c="r_done"> Show collected</label>
+        <label class="check" title="While the app runs, read each new screenshot of a refinery's work order (Windows' own text recognition)&#10;and add the job: its refinery, materials and time left. Watches the game's screenshots folder and Windows' Screenshots folder.&#10;The game's own screenshots are black with HDR on: use Win+Shift+S or Win+Print Screen, or turn HDR off"><input type="checkbox" data-c="r_auto"> Read screenshots</label>
+        <label class="check" title="Once a refinery work order screenshot has been read, send it to the Recycle Bin.&#10;Only screenshots read as refinery work orders: your other screenshots are left alone"><input type="checkbox" data-c="r_recycle"> Then recycle them</label>
+      </div>
+      <div class="tt grow-y" data-t="r_jobs"></div>
+      <div class="note rich" data-h="r_note"></div>
+    </div>
+  </div>
+  <div class="status" data-x="status"></div>
+</section>
+
+<!-- ============================================================ Item finder -->
+<section class="tab" data-tab="finder" data-label="Item finder">
+  <div class="bar">
+    <input type="search" data-c="search" class="wide" placeholder="Search items… (e.g. Arden helmet, FS-9, medpen, Bracer, Cutlass)">
+    <select data-c="section"></select>
+    <select data-c="source"></select>
+    <label>Shops and loot in <select data-c="system"></select></label>
+    <span class="grow"></span>
+    <button data-a="refresh">Refresh</button>
+  </div>
+  <div class="split h grow-y" data-split="finder-h" data-sizes="40">
+    <div class="tt" data-t="items"></div>
+    <div class="split v" data-split="finder-v" data-sizes="45,30">
+      <div class="col">
+        <div class="rich" data-h="head"></div>
+        <div class="row-flex">
+          <div class="rich grow" data-h="ways"></div>
+          <div class="btns"><button data-js="to-craft" data-s="to_craft">Show in Crafting</button></div>
+        </div>
+        <div class="label"><b>In-game shops</b></div>
+        <div class="tt grow-y" data-t="shops"></div>
+      </div>
+      <div class="col">
+        <div class="label rich" data-h="loot_head"><b>Where to loot it</b></div>
+        <div class="tt grow-y" data-t="loot"></div>
+      </div>
+      <div class="col">
+        <div class="label"><b>Player market</b> <span class="dim">(UEX marketplace: trade with the player in game; double-click a post to open it on uexcorp.space)</span></div>
+        <div class="tt grow-y" data-t="market"></div>
+      </div>
+    </div>
+  </div>
+  <div class="status" data-x="status"></div>
+</section>
+
+<!-- ============================================================ Crafting -->
+<section class="tab" data-tab="crafting" data-label="Crafting">
+  <div class="bar">
+    <input type="search" data-c="search" class="wide" placeholder="Search blueprints… (e.g. Arclight, Killshot, Bracer)">
+    <select data-c="category"></select>
+    <label class="check" title="Hide blueprints no mission or known event rewards in this patch&#10;(defaults everyone has, and ones with no known source yet)."><input type="checkbox" data-c="unlockable"> Only ones missions or events can unlock</label>
+    <label class="check"><input type="checkbox" data-c="legal"> Legal missions only</label>
+    <select data-c="owned" title="Blueprints you own: the ones your game logs show you received,&#10;the ones your last fabricator scan found (restored list), and any you've marked&#10;as owned in Smart Citizen. VQ only reads these; it never changes them."></select>
+    <span class="grow"></span>
+    <button data-a="scan" title="Read all your Star Citizen game logs again (Game.log and logbackups)&#10;for &quot;Received Blueprint&quot; lines. VQ also does this by itself whenever&#10;this tab refreshes; blueprints it has seen stay owned after the game&#10;deletes old logs.&#10;&#10;Some mission rewards give a blueprint without a log line (a weapon's&#10;magazine can come with it), so check now and then.">Scan game logs</button>
+    <button data-a="refresh">Refresh</button>
+  </div>
+  <div class="split h grow-y" data-split="craft-h" data-sizes="34">
+    <div class="tt" data-t="bps"></div>
+    <div class="split v" data-split="craft-v" data-sizes="72">
+      <div class="col">
+        <div class="rich" data-h="head"></div>
+        <div class="tt grow-y" data-t="missions"></div>
+      </div>
+      <div class="rich detail" data-h="detail"></div>
+    </div>
+  </div>
+  <div class="status" data-x="status"></div>
+</section>
+
+<!-- ============================================================ Wikelo -->
+<section class="tab" data-tab="wikelo" data-label="Wikelo">
+  <div class="bar">
+    <input type="search" data-c="search" class="wide" placeholder="Search Wikelo's trades… (e.g. Polaris, armor, Carinite, favor)">
+    <select data-c="kind"></select>
+    <span class="grow"></span>
+    <button data-a="refresh" title="Download Wikelo's contracts from the Star Citizen Wiki again&#10;(done by itself every few days).">Refresh</button>
+  </div>
+  <div class="split h grow-y" data-split="wikelo-h" data-sizes="45">
+    <div class="tt" data-t="contracts"></div>
+    <div class="split v" data-split="wikelo-v" data-sizes="34">
+      <div class="rich detail" data-h="detail"></div>
+      <div class="col">
+        <div class="row-flex">
+          <div class="label grow"><b>What to bring</b> <span class="dim">(pick one, then Show in Item finder for every shop, loot spot and player selling it)</span></div>
+          <div class="btns"><button data-js="to-finder" data-s="to_finder" hidden>Show in Item finder</button></div>
+        </div>
+        <div class="tt grow-y" data-t="needs"></div>
+      </div>
+    </div>
+  </div>
+  <div class="status" data-x="status"></div>
+</section>
+
+</main>
+
+<div id="tip" class="tip" hidden></div>
+<div id="modal" class="modal" hidden><div class="box"><h3></h3><div class="body"></div><div class="buttons"></div></div></div>
+<div id="offline" class="offline" hidden>Verse Quartermaster has stopped. Run it again to carry on.</div>
+<script src="app.js"></script>
+</body>
+</html>

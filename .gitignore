@@ -1,0 +1,10 @@
+# Never commit a code-signing private key (or any key)
+*.key
+*.pem
+*.pfx
+*.p12
+# Build output
+windows/dist/
+windows/build/
+__pycache__/
+*.pyc

@@ -1,0 +1,40 @@
+"""fleet.store_sale on SKUs as RSI's upgrade tool listed them (13 Nov 2026):  python tests/test_rsi_store.py"""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
+from fleet import store_sale  # noqa: E402
+
+
+def ship(msrp, *skus):
+    return {"msrp": msrp * 100, "skus": [{"title": t, "price": p * 100, "available": a} for t, p, a in skus]}
+
+
+CASES = [
+    # name, ship, (on_sale, warbond)
+    ("300i: standard and warbond", ship(60, ("Standard Edition", 60, True), ("Warbond Edition", 55, True)), (True, 55)),
+    ("Hull C: only an old $350 SKU", ship(500, ("Standard Edition", 350, True)), (False, 0)),
+    ("Taurus: old $150 SKU beside the $200 one",
+     ship(200, ("Standard Edition", 150, True), ("Standard Edition", 200, True)), (True, 0)),
+    ("Carrack: BIS warbond, an upgrade SKU and a warbond",
+     ship(600, ("BIS Warbond Edition", 560, True), ("Anvil Carrack Upgrade", 500, True), ("Warbond Edition", 570, True)),
+     (False, 560)),
+    ("Reclaimer: warbond and a BIS upgrade at full price",
+     ship(400, ("Warbond Edition", 375, True), ("Aegis Reclaimer Best in Show Edition Upgrade", 400, True)), (False, 375)),
+    ("Railen: subscribers only", ship(400, ("Imperator Subscribers Edition", 400, True)), (False, 0)),
+    ("Zeus CL: upgrade SKU only", ship(175, ("Standard Upgrade", 150, True)), (False, 0)),
+    ("Gladius: not available", ship(90, ("Standard Edition", 90, False)), (False, 0)),
+]
+
+fails = 0
+for name, s, (sale, wb) in CASES:
+    got = store_sale(s)
+    ok = got["on_sale"] == sale and got["warbond"] == wb and got["on_sale_warbond"] == bool(wb)
+    fails += not ok
+    print(("ok   " if ok else "FAIL ") + f"{name}: {got}")
+for name, i, want in (("Reclaimer: a store CCU can upgrade into it", 4, True), ("Hull C: no CCU into it", 1, False),
+                      ("Zeus CL: upgrade SKU under full price", 6, False), ("300i: on sale, so CCU too", 0, True)):
+    ok = store_sale(CASES[i][1])["upgrade_to"] is want
+    fails += not ok
+    print(("ok   " if ok else "FAIL ") + name)
+sys.exit(1 if fails else 0)

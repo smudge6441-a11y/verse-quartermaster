@@ -1,0 +1,811 @@
+{
+ "note": "What Windows' OCR read off a real fabricator (4.10.3, 5120x1440, modded global.ini with component tags), each under the blueprint it is; and the wiki names those readings could be mistaken for.",
+ "read": {
+  "9-Series Longsword Cannon": [
+   "CP-SII 9-Series Longsword Cannon",
+   "IP-SII 9-Series Longsword Cannon",
+   "IP-SIJ 9-Series Longsword Cannon",
+   "tP-S11 9-Series Longsword Cannon"
+  ],
+  "A03 Sniper Rifle": [
+   "A03 Sniper Rifle",
+   "A03 sniper Rifle"
+  ],
+  "ADP Core": [
+   "ADP Core"
+  ],
+  "ADP Legs Woodland": [
+   "ADP Legs Woodland"
+  ],
+  "ADP-mk4 Core Woodland": [
+   "ADP-mk4 Core Woodland"
+  ],
+  "Antium Arms Jet": [
+   "Antium Arms Jet"
+  ],
+  "Antium Arms Moss Camo": [
+   "Antium Arms Moss Camo"
+  ],
+  "Antium Arms Sand": [
+   "Antium Arms Sand"
+  ],
+  "Antium Core Jet": [
+   "Antium Core Jet"
+  ],
+  "Antium Core Maroon": [
+   "Antium Core Maroon"
+  ],
+  "Antium Helmet Jet": [
+   "Antium Helmet Jet"
+  ],
+  "Antium Legs Jet": [
+   "Antium Legs Jet"
+  ],
+  "Antium Legs Maroon": [
+   "Antium Legs Maroon"
+  ],
+  "Antium Legs Moss Camo": [
+   "Antium Legs Moss Camo"
+  ],
+  "Antium Legs Storm": [
+   "Antium Legs Storm"
+  ],
+  "Atzkav \"Igniter\" Sniper Rifle": [
+   "Atzkav \"Igniter\" Sniper Rifle"
+  ],
+  "Aves Shrike Arms": [
+   "Aves Shrike Arms"
+  ],
+  "BR-2 \"Purgatory Camo\" Shotgun": [
+   "BR-2 \"Purgatory Camo\" Shotgun",
+   "BR-2 \"Purgatory Camon Shotgun"
+  ],
+  "BR-2 Shotgun": [
+   "BR-2 Shotgun"
+  ],
+  "BUL-H4 Helmet": [
+   "BUL-H4 Helmet"
+  ],
+  "Balor HCH Helmet": [
+   "Balor HCH Helmet"
+  ],
+  "Bendix": [
+   "Bendix"
+  ],
+  "CF-227 Badger \"Hazard-Zone\" Repeater": [
+   "4. CE-S21 CF-227 Badger \"Hazard-Zone\" Repeater",
+   "CE-S21 CF-227 Badger \"Hazard-Zone\" Repeater",
+   "tE-S21 CF-227 Badger \"Hazard-Zone\" Repeater"
+  ],
+  "Calico Core Tactical": [
+   "Calico Core Tactical"
+  ],
+  "Calico Helmet Tactical": [
+   "Calico Helmet Tactical"
+  ],
+  "Calico Legs Tactical": [
+   "Calico Legs Tactical"
+  ],
+  "Carnifex Armor Legs": [
+   "Carnifex Armor Legs"
+  ],
+  "Chiron Arms Purgatory Camo": [
+   "Chiron Arms Purgatory Camo",
+   "Chiron Arms Purgatory Camo .1"
+  ],
+  "Chiron Backpack Purgatory Camo": [
+   "Chiron Backpack Purgatory Camo"
+  ],
+  "Chiron Helmet Purgatory Camo": [
+   "Chiron Helmet Purgatory Camo",
+   "Chiron Helmet Purgatpry Camo"
+  ],
+  "Chiron Legs Purgatory Camo": [
+   "Chiron Legs Purgatory Camo"
+  ],
+  "Cirrus": [
+   "CSTH-S2-Cl Cirrus"
+  ],
+  "Citadel": [
+   "CIND-S2-BJ Citadel"
+  ],
+  "Citadel Legs Base": [
+   "Citadel Legs Base"
+  ],
+  "Coda \"Nighthawk\" Pistol": [
+   "Coda \"Nighthawk\" Pistol"
+  ],
+  "Corbel Arms Raider Camo": [
+   "Corbel Arms Raider Camo"
+  ],
+  "Corbel Helmet Raider Camo": [
+   "Corbel Helmet Raider Camo"
+  ],
+  "Corbel Legs Raider Camo": [
+   "Corbel Legs Raider Camo"
+  ],
+  "Defiance Arms Tactical": [
+   "Defiance Arms Tactical"
+  ],
+  "Defiance Helmet Tactical": [
+   "4 Defiance Helmet Tactical",
+   "Defiance Helmet Tactical"
+  ],
+  "Devastator \"Midnight\" Shotgun": [
+   "Devastator \"Midnight\" Shotgun",
+   "Devastator \"Midnight\" Shotgun .1"
+  ],
+  "Devastator Shotgun": [
+   "Devastator Shotgun"
+  ],
+  "Dominance-1 Scattergun": [
+   "CE-SII Dominance-I Scattergun"
+  ],
+  "Dominance-2 Scattergun": [
+   "CE-S21 Dominance-2 Scattergun"
+  ],
+  "Ezra": [
+   "Ezra"
+  ],
+  "FS-9 LMG": [
+   "FS-9 LMG",
+   "FS-g LMG"
+  ],
+  "FS-9 Magazine (75 cap)": [
+   "FS-9 Magazine (75 cap)"
+  ],
+  "Field Recon Suit Arms": [
+   "Field Recon Suit Arms"
+  ],
+  "Field Recon Suit Helmet": [
+   "Field Recon Suit Helmet"
+  ],
+  "Field Recon Suit Legs": [
+   "Field Recon Suit Legs"
+  ],
+  "Fulgur": [
+   "CMIL-S3-B1 Fulgur",
+   "CMIL-S3-Bl Fulgur"
+  ],
+  "Gallant Rifle": [
+   "Gallant Rifle"
+  ],
+  "Gallant Rifle Battery (45 cap)": [
+   "Gallant Rifle Battery (45 cap) .1"
+  ],
+  "Geist Armor Arms ASD Edition": [
+   "Geist Armor Arms ASD Edition",
+   "Geist Armor Arms ASD Edition .4"
+  ],
+  "Geist Armor Helmet ASD Edition": [
+   "Geist Armor Helmet ASD Edition",
+   "Geist Armor Helmet ÅSD Edition"
+  ],
+  "Geist Armor Legs ASD Edition": [
+   "Geist Armor Legs ASD Edition"
+  ],
+  "Guardian": [
+   "CIND-SI-BI Guardian"
+  ],
+  "Harkin": [
+   "Harkin"
+  ],
+  "HeatSafe": [
+   "CSTH-SI-CI HeatSafe",
+   "CSTH-SI-CJ HeatSafe"
+  ],
+  "Helix I Mining Laser": [
+   "Helix I Mining Laser 4"
+  ],
+  "IceBox": [
+   "CSTH-S2-Bl IceBox",
+   "tSTH-S2-B1 IceBox"
+  ],
+  "Killshot Rifle": [
+   "Killshot Rifle"
+  ],
+  "Klein-S1 Mining Laser": [
+   "Klein-Sl Mining Laser"
+  ],
+  "LH86 Pistol": [
+   "LH86 Pistol"
+  ],
+  "Lawson Mining Laser": [
+   "Lawson Mining Laser",
+   "Lawson Mining Laser."
+  ],
+  "Lindstrom": [
+   "Lindstrom"
+  ],
+  "Lumin V SMG": [
+   "Lumin V SMG"
+  ],
+  "M6A Cannon": [
+   "CE-S41 M6A Cannon"
+  ],
+  "M8A Cannon": [
+   "CE,S61 MBA Cannon",
+   "CE-S61 MBA Cannon",
+   "[E-S4] MBA Cannon",
+   "[E-S61 MBA Cannon"
+  ],
+  "Marlin": [
+   "Marlin"
+  ],
+  "Monde Arms": [
+   "Monde Arms"
+  ],
+  "Monde Arms Hiro": [
+   "Monde Arms Hiro"
+  ],
+  "Monde Core Delta Camo": [
+   "Monde Core Delta Camo"
+  ],
+  "Monde Core Hemlock Camo": [
+   "Monde Core Hemlock Camo"
+  ],
+  "Monde Core Hiro": [
+   "Monde Cord Hiro",
+   "Monde Core Hiro"
+  ],
+  "Monde Helmet": [
+   "Monde Helmet",
+   "Monde elmet"
+  ],
+  "Monde Helmet Hiro": [
+   "Monde Helmet Hiro"
+  ],
+  "Morozov-SH Helmet": [
+   "Morozov-SH Helmet"
+  ],
+  "Morozov-SH Helmet Thule": [
+   "Morozov-SH Helmet Thule"
+  ],
+  "NN-13 Cannon": [
+   "4 CE-SII NN-13 Cannon",
+   "CE-SII NN-13 Cannon",
+   "CE-SIJ NN-13 Cannon",
+   "[E-SI] NN-13 Cannon"
+  ],
+  "NN-14 Cannon": [
+   ".4 CE-S21 NN-14 Cannon",
+   "CE-S21 NN-14 Cannon",
+   "[E-S21 NN-14 Cannon"
+  ],
+  "NN-15 Cannon": [
+   "CE-S31 NN-15 Cannon"
+  ],
+  "NightFall": [
+   "CSTH-S2-Al NightFall",
+   "CSTH-S2-ÄJ NightFatl"
+  ],
+  "Norfield": [
+   "Norfield"
+  ],
+  "Oracle Helmet": [
+   "Oracle Helmet"
+  ],
+  "Overrun Module": [
+   "Overrun Module"
+  ],
+  "P4-AR Magazine (40 cap)": [
+   "P4-AR Magazine (40 cap)"
+  ],
+  "P4-AR Rifle": [
+   "P4-AR Rifle"
+  ],
+  "P6-LR Magazine (8 cap)": [
+   "P6-LR Magazine (8 cap)"
+  ],
+  "P8-AR Rifle Magazine (15 Cap)": [
+   "P8-AR Rifle Magazine (15 Cap)"
+  ],
+  "P8-SC SMG": [
+   "P8-SC SMG"
+  ],
+  "PAB-1 Arms": [
+   "PAB-I Arms"
+  ],
+  "PAB-1 Core": [
+   "PAB-I Core"
+  ],
+  "Palatino Arms Daystar": [
+   "Palatino Arms Daystar"
+  ],
+  "Palatino Arms Raider Camo": [
+   "Palatinö Arms Raider Camo .1"
+  ],
+  "Palatino Backpack Raider Camo": [
+   "Palatino Backpack Raider Camo"
+  ],
+  "Palatino Core Daystar": [
+   "Palatino Core Daystar"
+  ],
+  "Palatino Core Metropolis": [
+   "Palatino Core Metropolis"
+  ],
+  "Palatino Core Moonfall": [
+   "Palatino Core Moonfall"
+  ],
+  "Palatino Core Raider Camo": [
+   "Palatino Core Raider Camo"
+  ],
+  "Palatino Core Sunstone": [
+   "(U) Palatino Core Sunstone",
+   "Palatino Core Sunstone"
+  ],
+  "Palatino Helmet": [
+   "Palatino Helmet"
+  ],
+  "Palatino Helmet Raider Camo": [
+   "Palatino Helmet Raider Camo"
+  ],
+  "Palatino Legs Metropolis": [
+   "Palatino Legs Metropolis"
+  ],
+  "Palatino Legs Moonfall": [
+   "Palatino Legs Moonfall"
+  ],
+  "Palatino Legs Raider Camo": [
+   "Palatino Legs Raider Camo"
+  ],
+  "Parallax \"Shock Trooper\" Energy Assault Rifle": [
+   "Parallax \"Shock Trooper\" Energy Assault Rifle"
+  ],
+  "Parallax \"Sunstone\" Energy Assault Rifle": [
+   "Parallax \"Sunstone\" Energy Assault Rifle"
+  ],
+  "Parallax Rifle Battery (80 Cap)": [
+   "Parallax Rifle Battery (80 Cap)",
+   "Parallax Rifle Battery (80 cap)"
+  ],
+  "Piecemeal Armor Legs": [
+   "Piecemeal Armor Legs"
+  ],
+  "Pulse Laser Pistol Battery (60 Cap)": [
+   "Pulse Laser Pistol Battery (60 cap)"
+  ],
+  "R97 Shotgun": [
+   "R97 Shotgun"
+  ],
+  "R97 Shotgun Magazine (18 cap)": [
+   "R97 Shotgun Magazine (18 cap)"
+  ],
+  "S-38 Magazine (20 cap)": [
+   "S-38 Magazine (20 cap)"
+  ],
+  "S-38 Pistol": [
+   "S-38 Pistol"
+  ],
+  "S00 Hofstede": [
+   "SOO Hofstede"
+  ],
+  "Scalpel Sniper Rifle": [
+   "Scalpel Sniper Rifle"
+  ],
+  "Scalpel Sniper Rifle Magazine (12 cap)": [
+   "Scalpel Sniper Rifle Magazine (12 cap)"
+  ],
+  "Sedulity": [
+   "CIND-S2-Bl S?dulity"
+  ],
+  "Singe Cannon (S1)": [
+   "CE-SIJ Singe Cannon (Sl)",
+   "[E-SIJ Singe Cannon (Sl)"
+  ],
+  "Singe Cannon (S3)": [
+   "CE-S31 Singe Cannon (S3)",
+   "CE-S31 Singe Cannon 63)",
+   "[E-S31 Singe Cannon 63)"
+  ],
+  "Sledge I Mass Driver Cannon": [
+   "CP-SII Sledge I Mass Driver Cannon",
+   "IP-SII Sledge I Mass Driver Cannon",
+   "IP-SII Sledge I Mass Driver Cannöh'"
+  ],
+  "Sledge II Mass Driver Cannon": [
+   "CP-S21 Sledge 11 Mass Driver Cannon",
+   "CP-S21 Sledge 11 Mass Driver Canridn"
+  ],
+  "Sledge III Mass Driver Cannon": [
+   "[P-S31 Sledge Ill Mass Driver Cannöi•i"
+  ],
+  "Strata Arms": [
+   "Strata Arms"
+  ],
+  "Strata Arms Levski Edition": [
+   "Strata Arms Levski Edition"
+  ],
+  "Strata Core Levski Edition": [
+   "Strata Core Levski Edition"
+  ],
+  "Strata Legs Levski Edition": [
+   "Strata Legs Levski Edition"
+  ],
+  "Testudo Backpack Combustion": [
+   "Testudo Backpack Combustion"
+  ],
+  "Testudo Core Turfwar": [
+   "Testudo Core Turfwar"
+  ],
+  "Torrez": [
+   "Torrez"
+  ],
+  "Tripledown Pistol": [
+   "Tripledown Pistol"
+  ],
+  "Tripledown Pistol Magazine (12 Cap)": [
+   "Tripledown Pistol Magazine (12 cap)"
+  ],
+  "TrueDef-Pro Arms": [
+   "TrueDef-Pro Arms"
+  ]
+ },
+ "unmatched": [
+  "CE-S61 MBA Cannon (n)"
+ ],
+ "wiki": [
+  "10-Series Greatsword Cannon",
+  "11-Series Broadsword Cannon",
+  "9-Series Longsword Cannon",
+  "A03 \"Canuto\" Sniper Rifle",
+  "A03 \"Luckbringer\" Sniper Rifle",
+  "A03 Sniper Rifle",
+  "A03 Sniper Rifle Magazine (15 cap)",
+  "ADP Arms Woodland",
+  "ADP Core",
+  "ADP Core Aqua",
+  "ADP Core Blue",
+  "ADP Core Grey",
+  "ADP Core Red",
+  "ADP Core Tan",
+  "ADP Legs Orange",
+  "ADP Legs Tan",
+  "ADP Legs Woodland",
+  "ADP-mk4 Arms Woodland",
+  "ADP-mk4 Core Woodland",
+  "ADP-mk4 Helmet Woodland",
+  "ADP-mk4 Legs Woodland",
+  "Antium Arms",
+  "Antium Arms Jet",
+  "Antium Arms Moss Camo",
+  "Antium Arms Sand",
+  "Antium Arms Storm",
+  "Antium Core",
+  "Antium Core Jet",
+  "Antium Core Maroon",
+  "Antium Core Moss Camo",
+  "Antium Core Sand",
+  "Antium Core Storm",
+  "Antium Helmet",
+  "Antium Helmet Jet",
+  "Antium Helmet Maroon",
+  "Antium Helmet Moss Camo",
+  "Antium Helmet Sand",
+  "Antium Helmet Storm",
+  "Antium Legs",
+  "Antium Legs Jet",
+  "Antium Legs Maroon",
+  "Antium Legs Moss Camo",
+  "Antium Legs Sand",
+  "Antium Legs Storm",
+  "Arclight \"Warhawk\" Pistol",
+  "Arclight Pistol Battery (30 cap)",
+  "Aril Helmet",
+  "Arrowhead Sniper Rifle",
+  "Artimex Helmet",
+  "Atzkav \"Deadeye\" Sniper Rifle",
+  "Atzkav \"Igniter\" Sniper Rifle",
+  "Atzkav \"Mirage\" Sniper Rifle",
+  "Atzkav \"Venom\" Sniper Rifle",
+  "Atzkav Sniper Rifle",
+  "Atzkav Sniper Rifle Battery (8 cap)",
+  "Aves Arms",
+  "Aves Helmet",
+  "Aves Shrike Arms",
+  "Aves Shrike Core",
+  "Aves Shrike Helmet",
+  "Aves Shrike Legs",
+  "Aves Talon Arms",
+  "BR-2 \"Permafrost\" Shotgun",
+  "BR-2 \"Purgatory Camo\" Shotgun",
+  "BR-2 Shotgun",
+  "BR-2 Shotgun Magazine (12 cap)",
+  "BUL-H4 Helmet",
+  "BUL-H4 Helmet Snow Camo",
+  "Balor HCH Helmet",
+  "Balor HCH Helmet Aqua",
+  "Balor HCH Helmet Blue",
+  "Balor HCH Helmet Grey",
+  "Balor HCH Helmet Red",
+  "Balor HCH Helmet Tan",
+  "Bendix",
+  "C54 SMG Magazine (50 cap)",
+  "CF-117 Bulldog \"Hazard-Zone\" Repeater",
+  "CF-227 Badger \"Hazard-Zone\" Repeater",
+  "CF-227 Badger Repeater",
+  "CF-337 Panther \"Hazard-Zone\" Repeater",
+  "CQ7 Rifle",
+  "CVSA Cannon",
+  "Calico Arms Tactical",
+  "Calico Core Tactical",
+  "Calico Helmet Tactical",
+  "Calico Legs Tactical",
+  "Carnifex Armor Core",
+  "Carnifex Armor Legs",
+  "Chiron Arms Purgatory Camo",
+  "Chiron Backpack Purgatory Camo",
+  "Chiron Core Purgatory Camo",
+  "Chiron Helmet Purgatory Camo",
+  "Chiron Legs Purgatory Camo",
+  "Cirrus",
+  "Citadel",
+  "Citadel Arms Base",
+  "Citadel Core Base",
+  "Citadel Legs Base",
+  "Citadel Legs Dark Red",
+  "Coda \"Big Boss\" Pistol",
+  "Coda \"Nighthawk\" Pistol",
+  "Coda \"Ultraviolet\" Pistol",
+  "Coda Pistol",
+  "Coda Pistol Magazine (6 cap)",
+  "Corbel Arms Halcyon",
+  "Corbel Arms Raider Camo",
+  "Corbel Arms Smolder",
+  "Corbel Core Raider Camo",
+  "Corbel Helmet Halcyon",
+  "Corbel Helmet Raider Camo",
+  "Corbel Helmet Smolder",
+  "Corbel Legs Halcyon",
+  "Corbel Legs Raider Camo",
+  "Corbel Legs Smolder",
+  "Deadrig Shotgun",
+  "Deadrig Shotgun Magazine (8 cap)",
+  "Defiance Arms Charcoal",
+  "Defiance Arms Firestarter",
+  "Defiance Arms Tactical",
+  "Defiance Core Tactical",
+  "Defiance Helmet Charcoal",
+  "Defiance Helmet Firestarter",
+  "Defiance Helmet Tactical",
+  "Defiance Legs Tactical",
+  "Demeco \"Purgatory Camo\" LMG",
+  "Devastator \"Brimstone\" Shotgun",
+  "Devastator \"Midnight\" Shotgun",
+  "Devastator \"Nightstalker\" Shotgun",
+  "Devastator \"Rager\" Shotgun",
+  "Devastator \"Voyager\" Shotgun",
+  "Devastator \"Warhawk\" Shotgun",
+  "Devastator Shotgun",
+  "Dominance-1 Scattergun",
+  "Dominance-2 Scattergun",
+  "Dominance-3 Scattergun",
+  "DustUp Core Tactical",
+  "DustUp Helmet Tactical",
+  "DustUp Legs Tactical",
+  "Ezra",
+  "F55 LMG",
+  "F55 LMG Magazine (150 cap)",
+  "FL-11 Cannon",
+  "FL-33 Cannon",
+  "FS-9 LMG",
+  "FS-9 Magazine (75 cap)",
+  "Field Recon Suit Arms",
+  "Field Recon Suit Core",
+  "Field Recon Suit Helmet",
+  "Field Recon Suit Legs",
+  "Fulgur",
+  "G-2 Helmet White",
+  "GUARD",
+  "Gallant \"Boneyard\" Rifle",
+  "Gallant \"Midnight\" Rifle",
+  "Gallant \"Warhawk\" Rifle",
+  "Gallant Rifle",
+  "Gallant Rifle Battery (45 cap)",
+  "Geist Armor Arms ASD Edition",
+  "Geist Armor Arms Desert",
+  "Geist Armor Arms Whiteout",
+  "Geist Armor Core ASD Edition",
+  "Geist Armor Helmet ASD Edition",
+  "Geist Armor Helmet Desert",
+  "Geist Armor Helmet Whiteout",
+  "Geist Armor Legs",
+  "Geist Armor Legs ASD Edition",
+  "Geist Armor Legs Desert",
+  "Geist Armor Legs Whiteout",
+  "Guardian",
+  "Harkin",
+  "HeatSafe",
+  "Helix I Mining Laser",
+  "Helix II Mining Laser",
+  "Hofstede-S1 Mining Laser",
+  "Horizon Helmet",
+  "IceBox",
+  "Impact I Mining Laser",
+  "Karna Rifle",
+  "Karna Rifle Battery (35 cap)",
+  "Killshot Rifle",
+  "Killshot Rifle Magazine (45 Cap)",
+  "Klein-S1 Mining Laser",
+  "Klein-S2 Mining Laser",
+  "LH86 Pistol",
+  "LH86 Pistol Magazine (25 cap)",
+  "Lancet MH1 Mining Laser",
+  "Lancet MH2 Mining Laser",
+  "Lawson Mining Laser",
+  "Lindstrom",
+  "Lumin V \"Valor\" SMG",
+  "Lumin V SMG",
+  "Lumin V SMG Battery (45 cap)",
+  "LuxCore",
+  "M3A Cannon",
+  "M4A Cannon",
+  "M5A Cannon",
+  "M6A Cannon",
+  "M7A Cannon",
+  "M8A Cannon",
+  "Marlin",
+  "Monde Arms",
+  "Monde Arms Daimyo",
+  "Monde Arms Delta Camo",
+  "Monde Arms Hemlock Camo",
+  "Monde Arms Hiro",
+  "Monde Arms Purgatory Camo",
+  "Monde Core",
+  "Monde Core Crimson Camo",
+  "Monde Core Daimyo",
+  "Monde Core Delta Camo",
+  "Monde Core Hemlock Camo",
+  "Monde Core Hiro",
+  "Monde Helmet",
+  "Monde Helmet Daimyo",
+  "Monde Helmet Delta Camo",
+  "Monde Helmet Hemlock Camo",
+  "Monde Helmet Hiro",
+  "Monde Helmet Purgatory Camo",
+  "Monde Legs",
+  "Monde Legs Delta Camo",
+  "Monde Legs Hemlock Camo",
+  "Monde Legs Hiro",
+  "Monde Legs Purgatory Camo",
+  "Monolith Helmet",
+  "Morozov-SH Arms Thule",
+  "Morozov-SH Core Thule",
+  "Morozov-SH Helmet",
+  "Morozov-SH Helmet Iceflow",
+  "Morozov-SH Helmet Snowdrift",
+  "Morozov-SH Helmet Terracotta",
+  "Morozov-SH Helmet Thule",
+  "Morozov-SH Legs",
+  "Morozov-SH Legs Thule",
+  "NN-13 Cannon",
+  "NN-14 Cannon",
+  "NN-15 Cannon",
+  "NightFall",
+  "Norfield",
+  "ORC-mkX Core Woodland",
+  "ORC-mkX Legs Woodland",
+  "Oracle Helmet",
+  "Overrun Module",
+  "P4-AR Magazine (40 cap)",
+  "P4-AR Rifle",
+  "P6-LR Magazine (8 cap)",
+  "P6-LR Sniper Rifle",
+  "P8-AR Rifle",
+  "P8-AR Rifle Magazine (15 Cap)",
+  "P8-SC SMG",
+  "P8-SC SMG Magazine (45 cap)",
+  "PAB-1 Arms",
+  "PAB-1 Arms Aqua",
+  "PAB-1 Arms Blue",
+  "PAB-1 Arms Grey",
+  "PAB-1 Arms Red",
+  "PAB-1 Arms Tan",
+  "PAB-1 Core",
+  "PAB-1 Core Aqua",
+  "PAB-1 Core Blue",
+  "PAB-1 Core Grey",
+  "PAB-1 Core Red",
+  "PAB-1 Core Tan",
+  "Palatino Arms",
+  "Palatino Arms Daystar",
+  "Palatino Arms Metropolis",
+  "Palatino Arms Moonfall",
+  "Palatino Arms Raider Camo",
+  "Palatino Arms Sunstone",
+  "Palatino Backpack Raider Camo",
+  "Palatino Core",
+  "Palatino Core Daystar",
+  "Palatino Core Metropolis",
+  "Palatino Core Moonfall",
+  "Palatino Core Necropolis",
+  "Palatino Core Raider Camo",
+  "Palatino Core Sunstone",
+  "Palatino Helmet",
+  "Palatino Helmet Daystar",
+  "Palatino Helmet Metropolis",
+  "Palatino Helmet Moonfall",
+  "Palatino Helmet Raider Camo",
+  "Palatino Helmet Sunstone",
+  "Palatino Legs",
+  "Palatino Legs Daystar",
+  "Palatino Legs Metropolis",
+  "Palatino Legs Moonfall",
+  "Palatino Legs Necropolis",
+  "Palatino Legs Raider Camo",
+  "Palatino Legs Sunstone",
+  "Parallax \"Sanguine\" Energy Assault Rifle",
+  "Parallax \"Shock Trooper\" Energy Assault Rifle",
+  "Parallax \"Sunstone\" Energy Assault Rifle",
+  "Parallax Energy Assault Rifle",
+  "Parallax Rifle Battery (80 Cap)",
+  "Pembroke Helmet",
+  "Piecemeal Armor Arms",
+  "Piecemeal Armor Core",
+  "Piecemeal Armor Legs",
+  "Pitman Mining Laser",
+  "Prism Laser Shotgun Battery (20 cap)",
+  "Pulse Laser Pistol Battery (60 Cap)",
+  "Pulverizer LMG Magazine (120 Cap)",
+  "R97 \"Kismet\" Shotgun",
+  "R97 Shotgun",
+  "R97 Shotgun Magazine (18 cap)",
+  "Ravager-212 Twin Shotgun Magazine (16 cap)",
+  "S-38 Magazine (20 cap)",
+  "S-38 Pistol",
+  "S00 Hofstede",
+  "S71 Rifle",
+  "S71 Rifle Magazine (30 cap)",
+  "Scalpel \"Permafrost\" Sniper Rifle",
+  "Scalpel Sniper Rifle",
+  "Scalpel Sniper Rifle Magazine (12 cap)",
+  "Sedulity",
+  "Singe Cannon (S1)",
+  "Singe Cannon (S2)",
+  "Singe Cannon (S3)",
+  "Skarnov Rifle Battery (30 cap)",
+  "Sledge I Mass Driver Cannon",
+  "Sledge II Mass Driver Cannon",
+  "Sledge III Mass Driver Cannon",
+  "Strata Arms",
+  "Strata Arms Amber",
+  "Strata Arms Levski Edition",
+  "Strata Arms Neptune",
+  "Strata Arms Shire",
+  "Strata Backpack Levski Edition",
+  "Strata Core",
+  "Strata Core Levski Edition",
+  "Strata Helmet Levski Edition",
+  "Strata Legs",
+  "Strata Legs Levski Edition",
+  "Strife Mass Driver Cannon",
+  "Tailwind Helmet Raider Camo",
+  "Testudo Arms Combustion",
+  "Testudo Arms Turfwar",
+  "Testudo Backpack",
+  "Testudo Backpack Combustion",
+  "Testudo Backpack Purgatory Camo",
+  "Testudo Backpack Turfwar",
+  "Testudo Core Clanguard",
+  "Testudo Core Combustion",
+  "Testudo Core Turfwar",
+  "Testudo Helmet Combustion",
+  "Testudo Helmet Purgatory Camo",
+  "Testudo Helmet Turfwar",
+  "Testudo Legs Combustion",
+  "Testudo Legs Purgatory Camo",
+  "Testudo Legs Turfwar",
+  "Torrent",
+  "Torrez",
+  "Tripledown Pistol",
+  "Tripledown Pistol Magazine (12 Cap)",
+  "TrueDef-Pro Arms",
+  "TrueDef-Pro Arms Aqua/Black",
+  "TrueDef-Pro Arms Grey/Green",
+  "TrueDef-Pro Arms Red/Silver",
+  "TrueDef-Pro Core Base",
+  "TrueDef-Pro Legs",
+  "Warden Backpack Purgatory Camo",
+  "Yubarev Pistol Battery (10 cap)"
+ ]
+}

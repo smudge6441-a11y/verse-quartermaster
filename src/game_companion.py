@@ -36,6 +36,7 @@ from gamelog import DATA, WINDOWS
 
 STATS_FILE = DATA / "stats.json"     # for the cockpit data screen
 SCANS_FILE = DATA / "scans.json"     # the scan readings, for its MINING and SALVAGE pages
+PRICE_FILE = DATA / "price.json"     # the last price check's card, for the data screen
 SCAN_REQUEST = DATA / "scan-request"   # touched by those pages while they're open
 CRIMESTAT_FILE = DATA / "crimestat.json"   # the highest CrimeStat CrimeStatReader has seen, per version
 # signatures.json comes with the app; a copy in DATA overrides it
@@ -1128,6 +1129,7 @@ class Companion:
         """A price check's card (pricecheck.PriceCheck), shown in the overlay for pricecheck.SHOW_S."""
         import pricecheck
         self.price_card, self.price_until = card, time.monotonic() + pricecheck.SHOW_S
+        write_json(PRICE_FILE, {"at": time.time(), "show_s": pricecheck.SHOW_S, "card": card})
         if card.get("name"):
             log(f"price check: {card['name']}" + (" (closest match)" if card.get("closest") else ""))
 

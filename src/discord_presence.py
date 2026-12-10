@@ -1,0 +1,124 @@
+"""Discord status: your ship and where you are on your Discord profile while Star Citizen runs, as
+"Playing Star Citizen", with how long you've been in. Windows only.
+
+It talks to the Discord app on this PC through its local pipe (\\\\.\\pipe\\discord-ipc-0 to 9), the
+way games do, so nothing is sent anywhere by this app itself and there's nothing to install. Discord
+shows a status only for an app registered in its Developer Portal: APP_ID is that app's Application
+ID (public, not a secret), and the name the app was given there is what the profile says you're
+playing. A different one can be set as "discord_app_id" under "game" in config.json.
+
+A status is set only while there's something to show, and cleared when the game closes or the
+switch is turned off. If Discord isn't running it tries again every RETRY_S, quietly."""
+
+import json
+import os
+import struct
+import time
+import uuid
+
+APP_ID = ""                 # the registered "Star Citizen" app's Application ID
+RETRY_S = 30
+HANDSHAKE, FRAME, CLOSE = 0, 1, 2
+
+
+class Presence:
+    def __init__(self, app_id=None, log=print):
+        self.app_id = app_id or APP_ID
+        self.log = log
+        self.pipe = None
+        self.shown = None           # the activity Discord has now
+        self.next_try = 0.0
+        self.note = None
+
+    # --- the pipe
+
+    def _send(self, op, data):
+        body = json.dumps(data).encode()
+        self.pipe.write(struct.pack("<II", op, len(body)) + body)
+        self.pipe.flush()
+        op, n = struct.unpack("<II", self.pipe.read(8))
+        reply = json.loads(self.pipe.read(n) or b"{}")
+        if op == CLOSE or reply.get("evt") == "ERROR":
+            raise OSError((reply.get("data") or {}).get("message") or reply.get("message") or "refused")
+        return reply
+
+    def _connect(self):
+        if not self.app_id:
+            return self._say("discord: no app id set, so no status")
+        if time.monotonic() < self.next_try:
+            return False
+        self.next_try = time.monotonic() + RETRY_S
+        for n in range(10):
+            try:
+                self.pipe = open(rf"\\.\pipe\discord-ipc-{n}", "r+b", buffering=0)
+            except OSError:
+                continue
+            try:
+                self._send(HANDSHAKE, {"v": 1, "client_id": str(self.app_id)})
+                self._say("discord: connected")
+                return True
+            except (OSError, ValueError, struct.error) as e:
+                self._drop()
+                return self._say(f"discord: refused ({e})")
+        return self._say("discord: not running")
+
+    def _drop(self):
+        if self.pipe:
+            try:
+                self.pipe.close()
+            except OSError:
+                pass
+        self.pipe, self.shown = None, None
+
+    def _say(self, note):
+        if note != self.note:        # each change once, not every retry
+            self.note = note
+            self.log(note)
+        return False
+
+    # --- what the rest of the app calls
+
+    def show(self, details, state=None, start=None):
+        """Set the status: details (first line), state (second line), start (epoch seconds, for the
+        "elapsed" clock). Only sent when it changes."""
+        activity = {"details": details[:128]}
+        if state:
+            activity["state"] = state[:128]
+        if start:
+            activity["timestamps"] = {"start": int(start)}
+        if activity == self.shown:
+            return
+        if self.pipe is None and not self._connect():
+            return
+        try:
+            self._send(FRAME, {"cmd": "SET_ACTIVITY", "args": {"pid": os.getpid(), "activity": activity},
+                               "nonce": str(uuid.uuid4())})
+            self.shown = activity
+        except (OSError, ValueError, struct.error):
+            self._drop()             # Discord closed: try again later
+            self.next_try = time.monotonic() + RETRY_S
+
+    def clear(self):
+        """Take the status off and let go of the pipe."""
+        if self.pipe and self.shown is not None:
+            try:
+                self._send(FRAME, {"cmd": "SET_ACTIVITY", "args": {"pid": os.getpid()},
+                                   "nonce": str(uuid.uuid4())})
+            except (OSError, ValueError, struct.error):
+                pass
+        self._drop()
+        self.note = None
+
+
+def status_lines(ship, crew_of, location, system):
+    """(details, state) for a game session: what you're in, then where."""
+    if crew_of:
+        details = f"Crewing {crew_of[0]}"
+    elif ship:
+        details = f"Flying {ship}"
+    else:
+        details = "On foot"
+    where = location or ""
+    if system and system not in where:
+        where = f"{where} · {system}" if where else system
+    return details, where or None

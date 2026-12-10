@@ -285,6 +285,9 @@ game for it: [GAME-SETUP.md](GAME-SETUP.md).
     (`scan_overlay.py`), for when there's no data screen; it scans while the game runs and is in front,
     and never takes the game's focus. Drag it to move it (`overlay_pos`). Needs Borderless or Windowed.
   - **SignalRGB** (`signalrgb`): the threat lights below, through SignalRGB.
+  - **Discord** (`discord`): your ship and where you are on your Discord profile while the game runs
+    (`discord_presence.py`, through the Discord app's local pipe; nothing to install). `discord_where`
+    false shows only the system. Anyone who can see your profile sees where you are.
 - **Off unless turned on**, in `config.json` under `"game"`:
   `{"scans": true, "crimestat": true, "lights": true, "open_datascreen": true, "open_window": true, "close_with_game": true}`
   - `scans`: reads mining and salvage scan signatures off the screen with Windows' own OCR while the data

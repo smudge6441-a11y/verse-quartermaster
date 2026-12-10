@@ -47,7 +47,7 @@ try {
     & $vpy -m PyInstaller --noconfirm --onefile --windowed --name $name --icon icon.ico `
         --version-file version.txt --add-data "icon.png;." --add-data "signatures.json;." --add-data "web;web" `
         --hidden-import __future__ --collect-submodules winrt --collect-submodules numpy `
-        --hidden-import scan_overlay --hidden-import signalrgb_alert --hidden-import openrgb_alert --hidden-import virpil_leds --hidden-import virpil_hid_win `
+        --hidden-import scan_overlay --hidden-import discord_presence --hidden-import signalrgb_alert --hidden-import openrgb_alert --hidden-import virpil_leds --hidden-import virpil_hid_win `
         --exclude-module PySide6 quartermaster.py *> pyinstaller.log
     $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE) { throw "PyInstaller failed, see $work\pyinstaller.log" }

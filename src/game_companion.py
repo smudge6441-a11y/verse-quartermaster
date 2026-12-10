@@ -14,8 +14,8 @@
 The files are in gamelog.DATA. Settings are "game" in the app's config.json. "enabled" (the page's
 Game companion switch) turns all of it on or off; it's off for a new install, and on for a setup
 from before it existed. Everything that reads the screen, drives lights or opens other apps is off
-unless turned on there too ("signalrgb" and "overlay" are the page's SignalRGB and Scan overlay
-switches):
+unless turned on there too ("signalrgb", "overlay" and "discord" are the page's SignalRGB, Scan
+overlay and Discord switches):
   {"game": {"enabled": true, "scans": true, "overlay": true, "crimestat": true, "lights": true, "signalrgb": true,
             "open_datascreen": true, "close_with_game": true}}
 The screen reading needs numpy, Pillow and the winrt packages (built into the Windows exe)."""
@@ -54,6 +54,10 @@ DEFAULTS = {
     # game runs, whatever the data screen asks; overlay_pos is where it was dragged to
     "overlay": False, "overlay_pos": None,
     "scan_types": ["Ship", "Asteroid", "ROC", "FPS", "Salvage"],
+    # Discord status (discord_presence.py): your ship and where you are on your Discord profile while the
+    # game runs; "discord_where" false shows only the system, not the place; "discord_app_id" overrides
+    # the built-in app
+    "discord": False, "discord_where": True, "discord_app_id": None,
     # read the CrimeStat badge off the screen
     "crimestat": False,
     # threat lights (see ThreatLights) and their OpenRGB profiles; "signalrgb" (the page's switch)
@@ -927,6 +931,7 @@ class Companion:
         self.paused = False           # turned off on the page: tidied up, waiting to be turned on
         self.threat_with = None       # whether self.threat was made to use SignalRGB
         self.overlay = None           # scan_overlay.ScanOverlay, made when it's first turned on
+        self.discord = None           # discord_presence.Presence while the Discord status is up
         game = cfg.get("game")
         if isinstance(game, dict) and "enabled" not in game:
             # set up before the switches: it was on, and its lights were SignalRGB's
@@ -963,14 +968,17 @@ class Companion:
             self.threat.off()
             self.threat = None
         self._scans = None            # the overlay hides
+        if self.discord:
+            self.discord.clear()
+            self.discord = None
         for reader in (self.scanner, self.crimestat):
             if reader:
                 reader.stop()
 
     def set_switches(self, p):
-        """The page's switches: {"enabled": bool, "signalrgb": bool, "overlay": bool}, any of them."""
+        """The page's switches: {"enabled", "signalrgb", "overlay", "discord": bool}, any of them."""
         game = dict(self.app_cfg.get("game") or {})
-        for k in ("enabled", "signalrgb", "overlay"):
+        for k in ("enabled", "signalrgb", "overlay", "discord"):
             if isinstance(p.get(k), bool):
                 game[k] = p[k]
         self.app_cfg["game"] = game
@@ -1041,6 +1049,7 @@ class Companion:
             self.threat.update(frame)
         if self.ticks % 6 == 1:       # every ~3 s
             self.watch_game(cfg)
+            self.update_discord(cfg)
         if self.sc_seen:
             self.write_stats()
         self.write_scans()
@@ -1096,6 +1105,21 @@ class Companion:
         if note != self.scanner_note:
             self.scanner_note = note
             log(note)
+
+    def update_discord(self, cfg):
+        """The Discord status: up while the game runs and the switch is on, else taken off."""
+        if not (cfg["discord"] and self.sc_seen and WINDOWS):
+            if self.discord:
+                self.discord.clear()
+                self.discord = None
+            return
+        import discord_presence
+        if self.discord is None:
+            self.discord = discord_presence.Presence(cfg.get("discord_app_id"), log)
+        s = self.session
+        where = (s.location or "").replace(gamelog.GUESS, "") if cfg["discord_where"] else None
+        details, state = discord_presence.status_lines(s.ship, s.crew_of, where, s.system)
+        self.discord.show(details, state, s.start.timestamp() if s.start else None)
 
     def make_overlay(self, cfg):
         try:
@@ -1262,7 +1286,7 @@ class Companion:
     def status(self):
         """For the page: what's on and what it's doing."""
         cfg = self.cfg
-        return {"enabled": cfg["enabled"], "signalrgb": cfg["signalrgb"], "overlay": cfg["overlay"],
+        return {"enabled": cfg["enabled"], "signalrgb": cfg["signalrgb"], "overlay": cfg["overlay"], "discord": cfg["discord"],
                 "game": self.sc_seen, "log": str(gamelog.GAME_LOG) if self.tail else None,
                 "version": self.session.version, "scans": cfg["scans"],
                 "scanning": bool(self.scanner and self.scanner.running), "crimestat": cfg["crimestat"],

@@ -18,6 +18,7 @@ import uuid
 
 APP_ID = "1580530851450585100"  # the registered "Star Citizen" app's Application ID
 RETRY_S = 30
+IMAGE = "vq"                # the app's Rich Presence art asset: Verse Quartermaster's icon
 HANDSHAKE, FRAME, CLOSE = 0, 1, 2
 
 
@@ -81,7 +82,7 @@ class Presence:
     def show(self, details, state=None, start=None):
         """Set the status: details (first line), state (second line), start (epoch seconds, for the
         "elapsed" clock). Only sent when it changes."""
-        activity = {"details": details[:128]}
+        activity = {"details": details[:128], "assets": {"large_image": IMAGE, "large_text": "Verse Quartermaster"}}
         if state:
             activity["state"] = state[:128]
         if start:

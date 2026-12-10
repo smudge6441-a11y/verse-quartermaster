@@ -88,6 +88,7 @@ VEHICLES = [
     (108, "Hammerhead", "Aegis Dynamics", 40, "6", "L", False, ["is_military"], "hammerhead", "1,2", ""),
     (109, "Avenger Titan", "Aegis Dynamics", 8, "1", "S", False, ["is_cargo", "is_starter"], "avenger-titan", "1,2", ""),
     (110, "Dragonfly Black", "Drake Interplanetary", 0, "2", "XS", False, ["is_racing"], "dragonfly-black", "", ""),
+    (111, "Cutlass Black Best In Show Edition", "Drake Interplanetary", 46, "1-3", "S", False, ["is_cargo", "is_military"], "cutlass-black-bis", "1,2,4,8", ""),
 ]
 PLEDGE = {101: (110, 100, True), 102: (400, 0, True), 103: (175, 155, True), 104: (400, 0, False), 105: (90, 0, True),
           106: (600, 550, True), 107: (950, 0, False), 108: (725, 0, True), 109: (55, 50, True)}

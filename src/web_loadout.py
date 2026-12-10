@@ -10,7 +10,7 @@ import loadout_data as data
 from crafting import DIM, GREEN, RED, _esc
 from fleet import norm
 from game_live import LIVE
-from web_common import SEPARATOR, Config, Job, Row, View, merge, options, table
+from web_common import SEPARATOR, Config, Job, Row, View, liveries, merge, options, table
 
 if os.name == "nt":
     CONFIG = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "sc-loadout", "config.json")
@@ -110,10 +110,17 @@ class LoadoutView(View):
         systems = d.systems()
         if self.cfg.get("system", "") not in systems:
             self.cfg["system"] = ""
-        mine = self.owned()
+        # Special editions fold into their base ship (same loadout); owning one shows the base as yours
+        editions = liveries(v["game_name"] for v in d.vehicles)
+        by_name = {v["game_name"]: v for v in d.vehicles}
+        mine = list({id(v): v for v in (by_name.get(editions.get(v["game_name"]), v) for v in self.owned())}.values())
+        listed = [v for v in d.vehicles if v["game_name"] not in editions]
         ships = ([("", "Pick a ship…")] + [(v["uuid"], f"★ {v['game_name']}") for v in mine]
-                 + ([SEPARATOR] if mine else []) + [(v["uuid"], v["game_name"]) for v in d.vehicles])
+                 + ([SEPARATOR] if mine else []) + [(v["uuid"], v["game_name"]) for v in listed])
         want = self.cfg.get("ship", "")
+        ed = next((v for v in d.vehicles if v["uuid"] == want and v["game_name"] in editions), None)
+        if ed:
+            want = self.cfg["ship"] = by_name[editions[ed["game_name"]]]["uuid"]
         if not any(v["uuid"] == want for v in d.vehicles):
             want = ""
         uex = data.cache_age("uex_prices.json") or 0

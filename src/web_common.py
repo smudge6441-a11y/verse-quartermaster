@@ -131,6 +131,24 @@ def options(pairs, value=None):
 
 SEPARATOR = ("__sep__", "──────────", True)
 
+# Last words that make a ship a paint or special edition of another: the same ship in play
+LIVERY = {"edition", "renegade", "vindicator", "emerald", "expedition"}
+
+
+def liveries(names):
+    """{edition name: base name} for names that are another listed ship plus livery words
+    ("Drake Caterpillar Pirate Edition" -> "Drake Caterpillar"). Ship pickers outside My fleet
+    show only the base ship, as it plays the same."""
+    names = set(names)
+    out = {}
+    for n in names:
+        w = n.split()
+        if len(w) > 2 and w[-1].lower() in LIVERY:
+            base = next((" ".join(w[:k]) for k in range(len(w) - 1, 1, -1) if " ".join(w[:k]) in names), None)
+            if base:
+                out[n] = base
+    return out
+
 
 class Job:
     """Loads a tab's data in the background, the way each Qt tab's Loader thread did. The page

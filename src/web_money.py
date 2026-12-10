@@ -19,7 +19,7 @@ import lootplaces
 import refinery as rf
 import refscreen
 import salewatch
-from web_common import Job, Row, View, merge, num, options, table
+from web_common import Job, Row, View, liveries, merge, num, options, table
 
 PAGES = ["missions", "salvage", "hauling", "orders", "mining", "refinery", "piracy"]   # piracy: links only, in the page
 
@@ -198,10 +198,16 @@ class MoneyView(View):
 
     def ship_options(self, keep, cfg_key):
         """Ships that pass keep(v), yours first (★); the value picked, or your ship with the biggest hold."""
-        vs, owned = self.d["vehicles"], self.fleet.owned()
-        rows = sorted(((vid, v) for vid, v in vs.items() if keep(v)), key=lambda x: (x[0] not in owned, x[1]["name"].lower()))
+        vs, owned = self.d["vehicles"], set(self.fleet.owned())
+        # Special editions fold into their base ship: owning one counts as owning the base
+        by_name = {v["name"]: vid for vid, v in vs.items()}
+        base = {by_name[e]: by_name[b] for e, b in liveries(by_name).items()}
+        owned |= {base[vid] for vid in owned if vid in base}
+        rows = sorted(((vid, v) for vid, v in vs.items() if keep(v) and vid not in base),
+                      key=lambda x: (x[0] not in owned, x[1]["name"].lower()))
         opts = [(vid, ("★ " if vid in owned else "") + f"{v['name']}  ({v['scu']:,} SCU)") for vid, v in rows]
         want = self.cfg.get(cfg_key, "")
+        want = base.get(want, want)
         if want not in vs or not keep(vs[want]):
             mine = [(vs[vid]["scu"], vid) for vid, _v in rows if vid in owned]
             want = max(mine)[1] if mine else (rows[0][0] if rows else "")
@@ -564,7 +570,7 @@ class MoneyView(View):
     def hauling(self, p):
         c = self.cfg
         opts, vid = self.ship_options(lambda v: v["scu"] >= 1 and "ground vehicle" not in v["roles"], "haul_ship")
-        if p and p.get("h_ship") in self.d["vehicles"]:
+        if p and p.get("h_ship") in self.d["vehicles"] and any(o[0] == p["h_ship"] for o in opts):
             vid = p["h_ship"]
         v = self.d["vehicles"].get(vid) or {}
         ship = cargo.find(self.grids.data or {}, v.get("name"), v.get("short"))

@@ -10,7 +10,7 @@ import routes
 import trade as tr
 import tradedata
 from crafting import AMBER, DIM, GREEN, RED, _esc
-from web_common import Config, Job, Row, View, merge, options, table
+from web_common import Config, Job, Row, View, liveries, merge, options, table
 
 
 # ---------------------------------------------------------------- trading
@@ -150,7 +150,11 @@ class TradeView(View):
         if c.get("start", "") in d.terminals:
             c["start"] = next((k for k, st in self.stations.items() if c["start"] in st["terminals"]), "")
         systems = d.systems()
-        ships = [("", "Pick a ship…")] + [(s["name"], f"{s['name']}  ({s['scu']:,} SCU)") for s in d.ships]
+        editions = liveries(s["name"] for s in d.ships)
+        if c.get("ship") in editions:
+            c["ship"] = editions[c["ship"]]
+        ships = [("", "Pick a ship…")] + [(s["name"], f"{s['name']}  ({s['scu']:,} SCU)") for s in d.ships
+                                          if s["name"] not in editions]
         starts = [("", "Anywhere")] + [
             (k, f"{st['system']} · {st['name']}" + (f" ({st['near']})" if st["near"] and st["near"] not in st["name"] else ""))
             for k, st in sorted(self.stations.items(), key=lambda kv: (kv[1]["system"], kv[1]["name"]))]

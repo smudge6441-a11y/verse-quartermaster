@@ -81,7 +81,7 @@ for by in ("role", "maker", "size", "pledge", "source", ""):
 r = call("fleet", "fill", **dict(C["fleet"], by="role", search="lti", _changed="search"))
 check(len([x for x in walk(rows(r["tables"]["ships"])) if x.get("id") is not None]) == 1, "fleet search 'lti' finds 1")
 f = call("fleet", "ship_form", index=None)["form"]
-check(len(f["ships"]) == 10, "ship form lists UEX ships")
+check(len(f["ships"]) == 11, "ship form lists UEX ships, special editions too")
 call("fleet", "fill", **dict(C["fleet"], search="", by="role", _changed="search"))
 r = call("fleet", "save_ship", index=None, vehicle="104", name="", nickname="Scrapyard", source="Bought in game",
          insurance="", pledge="", cost="3,500,000 aUEC")
@@ -183,6 +183,10 @@ check(len(rows(r["tables"]["buy"])) == 1 and r["controls"]["system"]["value"] ==
 r = call("loadout", "fill", **dict(C["loadout"], _changed=""))
 opts = r["controls"]["ship"]["options"]
 check(opts[1][1].startswith("★") and any(o[0] == "v-buccaneer" for o in opts), f"loadout: your ships first {opts[:3]}")
+r = call("loadout", "fill", **dict(C["loadout"], ship="v-gladius-pir", _changed="ship"))
+lo = r["controls"]["ship"]
+check(not any("Pirate" in o[1] for o in lo["options"]) and lo["value"] == "v-gladius",
+      f"loadout folds the Gladius Pirate Edition into the Gladius: {lo['value']}")
 r = call("loadout", "fill", **dict(C["loadout"], ship="v-gladius", _changed="ship"))
 for _ in range(40):
     if rows(r.get("tables", {}).get("slots")):
@@ -240,6 +244,7 @@ r = call("trade", "fill", **dict(p, _changed="scu"))
 check(len(rows(r["tables"]["routes"])) > 0 and "Profit" in r["html"]["detail"], f"trade routes: {len(rows(r['tables']['routes']))}")
 r2 = call("trade", "pick", table="routes", id=1)
 check("buy" in r2.get("html", {}).get("detail", ""), "pick a route")
+check(not any("Best In Show" in o[1] for o in ships_o), "trade ship list leaves out special editions")
 check("Fits your Crusader C2 Hercules Starlifter as" in r2["html"]["detail"] and "max crate" in r2["html"]["detail"],
       "a trade route says how its cargo goes in the C2's grids")
 st = next(o[0] for o in r["controls"]["start"]["options"] if "Port Tressler" in o[1])
@@ -333,6 +338,9 @@ check(r["html"]["h_grid"].count("Hold ") == 8, "hauling: the C2 drawn as two gri
 rows_h = [{"on": True, "name": "Big crates", "cargo": "2x32", "pay": "9000", "min": "10"},
           {"on": True, "name": "Bad", "cargo": "3 boxes", "pay": "", "min": ""}]
 r = call("money", "fill", **dict(C["money"], h_ship="101", h_rows=rows_h, _changed="h_rows"))
+ho = r["controls"]["h_ship"]["options"]
+check(not any("Best In Show" in o[1] for o in ho) and any("Cutlass Black" in o[1] for o in ho),
+      "hauling ship list leaves out special editions")
 check(r["haul"]["calc"][0][0] == "won't fit" and "Doesn't fit" in r["html"]["h_info"]
       and "count x size" in r["html"]["h_info"], f"hauling: 32s in a Cutlass, and a typo: {r['haul']}")
 rows_h = [{"on": True, "name": "Fill", "cargo": "46", "pay": "", "min": ""}]

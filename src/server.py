@@ -7,7 +7,7 @@ page from web/, and answers the page's calls:
   POST /api/ui                 page settings (the tab you're on)
   POST /api/quit               stop the app (the page's Quit button)
   GET  /api/game               what game_companion is doing while the game runs
-  POST /api/game/switches      the header's switches: {"enabled", "signalrgb", "overlay", "pricecheck": bool}
+  POST /api/game/switches      the header's switches: {"enabled", "signalrgb", "overlay": bool}
   POST /api/game/reset-patch   count this patch's stats from now on
 
 It keeps running when the browser tab closes, so sale alerts and the game-following parts carry on;
@@ -26,7 +26,7 @@ from web_common import CONFIG, Config
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(getattr(sys, "_MEIPASS", HERE), "web")
 AUTHOR = "Valkyrie_41"
-VERSION = "2.4.1"
+VERSION = "2.4.2"
 APP_ID = "verse-quartermaster"
 
 
@@ -61,8 +61,6 @@ class App:
         import game_companion
         import game_live
         self.companion = game_companion.Companion(self.cfg, game_live.LIVE)
-        # price check matches names against the item finder's items (None while they load)
-        self.companion.items = lambda: (self.finder.job.data or {}).get("items")
         self.companion.start()
 
     def init(self):

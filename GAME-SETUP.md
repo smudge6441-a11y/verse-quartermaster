@@ -48,24 +48,19 @@ At the top right of Verse Quartermaster:
 | --- | --- | --- |
 | **Game companion** | Follows the game while it runs: money and cargo for the *Trading* tab, your sessions, deaths and crimes. Off, the app doesn't read anything from the game. | The game's live data (step 1) for money and your ship |
 | **Scan overlay** | A small box over the game showing your mining and salvage scans: the signature value and what it is (*Copper x3*, *Quantanium*), coloured by rarity. Drag it where you like; it never takes focus from the game. | *Game companion* on; the game in **Borderless** or **Windowed** mode |
-| **Price check** | Hover the mouse over an item's name in game (your inventory, a shop, a loot box) and press **F8**: its UEX prices show in the overlay box for a few seconds — where it sells for the most, where it's cheapest to buy, and the player market. | *Game companion* on; the game in **Borderless** or **Windowed** mode |
 | **SignalRGB** | Your SignalRGB lights go amber when you're targeted and red on a missile lock or when you're hit. | *Game companion* on, the game's live data (step 1), and SignalRGB running |
 
 They're all off the first time you run the app; turn on the ones you want, and they stay as you left them.
 
-### For the scan overlay and price check: Borderless mode
+### For the scan overlay: Borderless mode
 
 Nothing can sit on top of a game running in true fullscreen, so the overlay needs the game in
 **Borderless** (or Windowed) mode: in Star Citizen, *Options → Graphics → Window Mode → Borderless*.
 It looks and plays the same as fullscreen.
 
-The overlay and price check read the scan numbers and item names off your screen with Windows' own text reader, so:
+The overlay reads the scan numbers off your screen with Windows' own text reader, so:
 
 - the game must be the window in front (it pauses while you're alt-tabbed);
-- price check reads the name the game shows by the pointer, so hover over the name itself (in a list)
-  or the item (in your inventory, where its card opens beside it). If it picks a near name rather than
-  the exact one, the card says *closest match*: check it's the right item. It can't price something with
-  no name on screen, like an item lying on the floor;
 - Windows needs a text-recognition language, which it has for most languages (English included). If the
   overlay always says *no scans yet* while you're scanning, add one in Windows: *Settings → Time &
   language → Language & region → your language → Language options → Optical character recognition*.

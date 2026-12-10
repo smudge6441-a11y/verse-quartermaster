@@ -8,8 +8,7 @@ the screen is given to the scanner to blank out, so it never reads its own numbe
 
 It runs Tk on a thread of its own and asks state() every POLL_MS for what to show:
   None                     hide (the game isn't running, or the overlay is turned off)
-  {"scanning": bool, "readings": [{"total": 12720, "names": [[label, colour, type], ...]}, ...]}
-  {"price": {...}}         a price check's card (pricecheck.card), or {"price": {"note": ...}}"""
+  {"scanning": bool, "readings": [{"total": 12720, "names": [[label, colour, type], ...]}, ...]}"""
 
 import ctypes
 import threading
@@ -17,7 +16,6 @@ import threading
 POLL_MS = 500
 SHOW = 4                # readings shown, newest first
 BG, FG, MUTED, LINE = "#0d1117", "#e6edf3", "#7d8590", "#30363d"
-GREEN, AMBER, BLUE = "#3fb950", "#d29922", "#58a6ff"
 ALPHA = 0.88
 GWL_EXSTYLE = -20
 WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST = 0x08000000, 0x00000080, 0x00000008
@@ -131,9 +129,6 @@ class ScanOverlay:
             return
         for w in self.rows.winfo_children():
             w.destroy()
-        if "price" in show:
-            self._price(tk, show["price"])
-            return self._shown()
         readings = (show.get("readings") or [])[:SHOW]
         self.head.configure(text="SCAN" if show.get("scanning") else "SCAN · waiting for the game",
                             fg=MUTED)
@@ -148,52 +143,6 @@ class ScanOverlay:
         self.root.update_idletasks()
         self._no_focus()                        # deiconify can reset the style
         self._update_rect()
-
-    def _label(self, parent, text, fg, font, **pack):
-        w = self.tk.Label(parent, text=text, bg=BG, fg=fg, font=font, anchor="w", justify="left")
-        w.pack(**({"fill": "x", "anchor": "w"} | pack))
-        self._draggable(w)
-        return w
-
-    def _price(self, tk, c):
-        """A price check's card: the item, then where it sells best, where it's cheapest to buy, and the
-        player market."""
-        self.head.configure(text="PRICE CHECK", fg=BLUE)
-        if "note" in c:
-            self._label(self.rows, c["note"], MUTED, ("Segoe UI", 10))
-            if c.get("seen"):
-                self._label(self.rows, f"read: {c['seen']}", MUTED, ("Segoe UI", 8))
-            return
-        self._label(self.rows, c["name"], FG, ("Segoe UI", 12, "bold"))
-        sub = " · ".join(x for x in (c.get("cat"), "closest match" if c.get("closest") else "") if x)
-        if sub:
-            self._label(self.rows, sub, AMBER if c.get("closest") else MUTED, ("Segoe UI", 8))
-        unit = f" /{c['per']}" if c.get("per") else ""
-        grid = tk.Frame(self.rows, bg=BG)
-        grid.pack(fill="x", anchor="w", pady=(4, 0))
-        self._draggable(grid)
-
-        def row(r, what, price, colour, where):
-            for col, (text, fg, font, anchor) in enumerate((
-                    (what, MUTED, ("Segoe UI", 9), "w"),
-                    (f"{price:,.0f}{unit}" if isinstance(price, (int, float)) else price, colour, ("Consolas", 11, "bold"), "e"),
-                    (where, MUTED, ("Segoe UI", 9), "w"))):
-                w = tk.Label(grid, text=text, bg=BG, fg=fg, font=font, anchor=anchor)
-                w.grid(row=r, column=col, sticky="we" if col == 1 else "w", padx=(0 if col == 0 else 8, 0))
-                self._draggable(w)
-
-        r = 0
-        for i, (price, where) in enumerate(c["sell"]):
-            row(r, "Sell" if i == 0 else "", price, GREEN, where)
-            r += 1
-        for i, (price, where) in enumerate(c["buy"]):
-            row(r, "Buy" if i == 0 else "", price, AMBER, where)
-            r += 1
-        for what, price, cur, posts in c["market"]:
-            row(r, what, f"{price:,.0f} {cur}", FG, posts)
-            r += 1
-        if not r:
-            self._label(self.rows, "No shop or player-market prices on UEX", MUTED, ("Segoe UI", 9))
 
     def _row(self, tk, total, names, colour):
         row = tk.Frame(self.rows, bg=BG)

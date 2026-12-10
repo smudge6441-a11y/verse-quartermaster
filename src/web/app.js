@@ -1296,16 +1296,15 @@ async function start() {
   });
 }
 
-// The header's Game companion, Scan overlay, Price check and SignalRGB switches (game_companion.py's
-// "enabled", "overlay", "pricecheck" and "signalrgb")
+// The header's Game companion, Scan overlay and SignalRGB switches (game_companion.py's
+// "enabled", "overlay" and "signalrgb")
 async function switches() {
-  const comp = $("#sw-companion"), rgb = $("#sw-signalrgb"), ov = $("#sw-overlay"), price = $("#sw-price");
+  const comp = $("#sw-companion"), rgb = $("#sw-signalrgb"), ov = $("#sw-overlay");
   const show = s => {
     comp.checked = !!s.enabled;
     rgb.checked = !!s.signalrgb;
     ov.checked = !!s.overlay;
-    price.checked = !!s.pricecheck;
-    for (const sw of [rgb, ov, price]) sw.closest("label").classList.toggle("off", !s.enabled);   // nothing while it's off
+    for (const sw of [rgb, ov]) sw.closest("label").classList.toggle("off", !s.enabled);   // nothing while it's off
   };
   const send = async body => {
     try { show(await api("/api/game/switches", body)); }
@@ -1314,7 +1313,6 @@ async function switches() {
   comp.addEventListener("change", () => send({ enabled: comp.checked }));
   rgb.addEventListener("change", () => send({ signalrgb: rgb.checked }));
   ov.addEventListener("change", () => send({ overlay: ov.checked }));
-  price.addEventListener("change", () => send({ pricecheck: price.checked }));
   show(await api("/api/game").catch(() => ({})));
 }
 

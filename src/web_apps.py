@@ -1,6 +1,7 @@
 """Trading (Trade routes and Sell my cargo on Make money), for the web page (was trade.Window). It keeps its own settings file and cache,
 as the stand-alone app did."""
 
+import cargo
 import time
 
 import game_live
@@ -334,6 +335,10 @@ class TradeView(View):
             return {}
         r = self.routes[i]
 
+        def fit(r):
+            line = cargo.fit_line(self.cfg.get("ship", ""), r.scu, r.origin["max_box"])
+            return f"&nbsp;&nbsp;&nbsp;<span class='dim'>{line}</span><br>" if line else ""
+
         def leg(r, n):
             src = lambda p: f"{p['source']}, {tr.age(p['updated'])}"
             limit = f" <span class='amber'>(limited by {self.limit_text(r)})</span>" if r.limited_by != "cargo" else ""
@@ -341,6 +346,7 @@ class TradeView(View):
             return (f"<b>{n}. At {tr.where(r.origin)}</b> buy <b>{r.scu:,} SCU of {r.commodity['name']}</b>"
                     f" at {r.buy['buy']:,.0f}/SCU = {tr.money(r.investment)}{limit}"
                     f" <span class='dim'>({tr.loading(r.origin)}{boxes}; price from {src(r.buy)})</span><br>"
+                    f"{fit(r)}"
                     f"&nbsp;&nbsp;&nbsp;Fly {tr.gm(r.distance)} to <b>{tr.where(r.dest)}</b> and sell at "
                     f"{r.sell['sell']:,.0f}/SCU = {tr.money(r.scu * r.sell['sell'])}"
                     f" <span class='dim'>({tr.loading(r.dest)}; price from {src(r.sell)})</span><br>"

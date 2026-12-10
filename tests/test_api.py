@@ -240,6 +240,8 @@ r = call("trade", "fill", **dict(p, _changed="scu"))
 check(len(rows(r["tables"]["routes"])) > 0 and "Profit" in r["html"]["detail"], f"trade routes: {len(rows(r['tables']['routes']))}")
 r2 = call("trade", "pick", table="routes", id=1)
 check("buy" in r2.get("html", {}).get("detail", ""), "pick a route")
+check("Fits your Crusader C2 Hercules Starlifter as" in r2["html"]["detail"] and "max crate" in r2["html"]["detail"],
+      "a trade route says how its cargo goes in the C2's grids")
 st = next(o[0] for o in r["controls"]["start"]["options"] if "Port Tressler" in o[1])
 r = call("trade", "fill", **dict(p, start=st, _changed="start"))
 check(r["controls"]["system"]["value"] == "Stanton", "start follows into its system")

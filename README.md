@@ -167,8 +167,12 @@ best-paying contract type.
   they start as measured on a Reclaimer load at ARC-L4 (4.10.2, Dinyx Solventation): 672 SCU of raw
   salvage gave 100.8 SCU (15%) for 5,375 aUEC (8 aUEC/SCU) in about 45 hours. Put in what your own jobs
   give. RMC sells as it is
-- **Hauling**: type in the contracts your mobiGlas offers (pay, SCU, minutes a trip) and compare them by
-  aUEC per hour and per SCU; a contract bigger than your hold takes more trips
+- **Hauling**: pick a ship and add what you're carrying: a contract's crates (`4x8, 2x16`) or SCU of a
+  commodity (`96`). Its cargo grids are drawn layer by layer with the crates in place, and beside them:
+  whether it all fits, the crate mix, what to set *max crate* to at the terminal, and the space left.
+  Contracts are compared by aUEC per hour and per SCU, counting extra trips when their crates don't all
+  fit. Grid sizes come from the Star Citizen Wiki (from the game files); a trade route's details also say
+  how its cargo goes in your ship
 - **Buy orders**: what players on UEX's marketplace want to buy (its newest 500 "want to buy" posts),
   with what they pay, how many, the quality they ask for, and how you'd get it: loot it (the likeliest
   places), buy it from a shop for less than they pay (the margin), craft it, or mine it. For a

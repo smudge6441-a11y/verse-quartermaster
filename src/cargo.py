@@ -50,6 +50,32 @@ def load(force=False, progress=None):
     return ld._cached(CACHE_NAME, ld.WIKI_MAX_AGE, lambda: _fetch(progress), force)
 
 
+def saved():
+    """The grids as last downloaded (by the Make money tab), without going online; {} if none yet."""
+    import json
+    import os
+    try:
+        with open(os.path.join(ld.CACHE, CACHE_NAME), encoding="utf-8") as f:
+            return json.load(f).get("data") or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def fit_line(ship_name, scu, terminal_box=0):
+    """One line for a trade route: how scu SCU of a commodity goes in the ship, or "" if its grids aren't known."""
+    ship = find(saved(), ship_name)
+    if not ship or scu <= 0:
+        return ""
+    hold, left = pack(ship, [(scu, [])], terminal_box or None)
+    sizes = [p[7] for p in hold.placed]
+    if left:
+        return (f"<span class='amber'>Your {html.escape(ship['name'])}'s grids take {hold.scu():,} of these "
+                f"{scu:,} SCU as {mix(sizes)}</span> (see Make money → Hauling)")
+    buy = steps(sizes)
+    how = ", then ".join(f"{n:,} SCU with max crate {s}" for n, s in buy)
+    return f"Fits your {html.escape(ship['name'])} as {mix(sizes)}: buy {how}"
+
+
 def norm(s):
     return re.sub(r"[^a-z0-9]", "", (s or "").lower())
 
@@ -170,11 +196,11 @@ def parse(text):
     return None, crates, ""
 
 
-def pack(ship, loads):
+def pack(ship, loads, top=None):
     """Pack loads [(scu or None, crates)] in the ship, the biggest crates first. A contract's crates are
     as given; a commodity (scu) starts as the biggest crates the ship takes, and a crate that finds no
     room is split into smaller ones and tried again. Returns (Hold, [(size, load) left over])."""
-    top = biggest(ship) or 1
+    top = min(top or 99, biggest(ship) or 1)     # top: a terminal's own crate limit
     crates = []
     for i, (scu, cs) in enumerate(loads):
         crates += [(s, i, bool(scu)) for s in (split(scu, top, ship) if scu else cs)]
@@ -256,7 +282,8 @@ def mix(sizes):
 
 def svg(ship, hold, names=()):
     """A top-down picture of each grid, one panel per layer (floor first), with the crates drawn in."""
-    px, gap, pad = 26, 18, 24
+    cells = sum(g["w"] * g["l"] * g["h"] for g in ship["grids"])
+    px, gap, pad = (40 if cells <= 80 else 32 if cells <= 300 else 26), 18, 24     # small holds drawn bigger
     panels = []     # (grid index, layer)
     for gi, g in enumerate(ship["grids"]):
         for z in range(g["h"]):

@@ -180,7 +180,7 @@
     <button data-a="refresh">Refresh</button>
   </div>
   <div class="pages grow-y" data-group="moneypage" data-c="page">
-    <nav><button data-p="missions">Missions</button><button data-p="salvage">Salvage</button><button data-p="hauling">Hauling</button><button data-p="orders">Buy orders</button><button data-p="mining">Mining</button><button data-p="refinery">Refinery jobs</button></nav>
+    <nav><button data-p="missions">Missions</button><button data-p="salvage">Salvage</button><button data-p="hauling">Hauling</button><button data-p="orders">Buy orders</button><button data-p="mining">Mining</button><button data-p="refinery">Refinery jobs</button><button data-p="piracy">Piracy</button></nav>
 
     <div class="pane" data-pane="missions">
       <div class="bar">
@@ -258,6 +258,39 @@
         </div>
       </div>
       <div class="note" data-x="o_note"></div>
+    </div>
+
+    <div class="pane" data-pane="piracy">
+      <div class="piracy">
+        <p class="note">Two community tools plan where to park a Mantis so its quantum snare pulls a ship out of its jump. Both are built on
+          the game's own positions and quantum travel physics, so use them for the snare spot; they open in your browser.</p>
+        <div class="cards">
+          <div class="card">
+            <h4>CatchIT</h4>
+            <p>Where to put the snare to cover the routes you pick, in Stanton, Pyro and Nyx. <b>Prey Lanes</b> ranks every lane a
+              commodity is hauled on by what a load is worth, and says which you can snare; <b>Ore Lanes</b> does the same for miners
+              hauling ore. Also hotspots, executive hangar keycards and plans you can share as a link.</p>
+            <p class="by">By SPECTRE [SPECR] · catchit.specr.eu</p>
+            <button class="primary" data-js="open-site" data-url="https://catchit.specr.eu/">Open CatchIT</button>
+          </div>
+          <div class="card">
+            <h4>SnarePlan</h4>
+            <p>The snare position for one or more places a ship might start from and the one it's heading for, allowing for asteroid
+              belts and other places that change a route. Check your spot in game: paste what <b>/showlocation</b> gives you. Its
+              <i>Fishing Ships Guide</i> explains interdiction step by step.</p>
+            <p class="by">By Corelegend and Priton, hosted by DOLUS · snareplan.dolus.eu</p>
+            <button class="primary" data-js="open-site" data-url="https://snareplan.dolus.eu/">Open SnarePlan</button>
+          </div>
+          <div class="card">
+            <h4>Sell what you've taken</h4>
+            <p>The best places to sell the cargo you've taken, from UEX's prices: <b>Trading → Sell my cargo</b>. With the game
+              companion on, what you're holding is filled in from the game.</p>
+            <button data-js="go-sell">Sell my cargo</button>
+          </div>
+        </div>
+        <p class="note">A snare reaches about 20 km: often not enough to cover two routes at once, so pick routes that meet. Neither
+          tool is part of Verse Quartermaster or checked by it.</p>
+      </div>
     </div>
 
     <div class="pane" data-pane="mining">

@@ -1005,6 +1005,8 @@ const handlers = {
   },
 
   "precision-jump"() { pjump.open(); },
+  "open-site"(tab, b) { if (/^https:\/\//.test(b.dataset.url || "")) window.open(b.dataset.url, "_blank", "noopener"); },
+  "go-sell"() { showSub({ tab: "trade", page: "sell" }); },
 
   "open-post"(tab) { if (tab.data.o_url) window.open(tab.data.o_url, "_blank", "noopener"); },
   "to-finder"(tab) {

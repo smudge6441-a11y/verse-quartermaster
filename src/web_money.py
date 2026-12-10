@@ -20,7 +20,7 @@ import refscreen
 import salewatch
 from web_common import Job, Row, View, merge, num, options, table
 
-PAGES = ["missions", "salvage", "hauling", "orders", "mining", "refinery"]
+PAGES = ["missions", "salvage", "hauling", "orders", "mining", "refinery", "piracy"]   # piracy: links only, in the page
 
 
 # A ship's size label (fleet.PADS) back to the pad it needs

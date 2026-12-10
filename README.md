@@ -178,6 +178,10 @@ best-paying contract type.
   do. Posts with a price far above the shops or other buyers, or that are really selling, are marked
   odd and hidden unless *Show odd posts* is ticked. *Open post on UEX* opens it so you can message the
   buyer; agree the trade before you go
+- **Piracy**: links to the two community snare planners, [CatchIT](https://catchit.specr.eu/) (SPECTRE: snare spots
+  in Stanton, Pyro and Nyx, and *Prey Lanes*, the lanes worth hauling a commodity on and which you can snare) and
+  [SnarePlan](https://snareplan.dolus.eu/) (DOLUS: the snare spot for several start points to one destination), and a
+  shortcut to *Sell my cargo* for what you've taken. Neither tool is part of Verse Quartermaster.
 - **Mining → Precision jump…**: where to cut quantum travel to drop into a chosen band of the Aaron Halo,
   Stanton's asteroid belt. Pick where you jump from, your quantum target and the band (1 to 10, with its
   rock density); it gives the coordinate to watch with `r_DisplayInfo 1` (X or Y, whichever changes

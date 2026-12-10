@@ -20,6 +20,7 @@ APP_ID = "1580530851450585100"  # the registered "Star Citizen" app's Applicatio
 RETRY_S = 30
 IMAGE = "vq"                # the app's Rich Presence art asset: Verse Quartermaster's icon
 HANDSHAKE, FRAME, CLOSE = 0, 1, 2
+NAME, DETAILS = 0, 2           # status_display_type: what member lists show after "Playing"
 
 
 class Presence:
@@ -79,10 +80,12 @@ class Presence:
 
     # --- what the rest of the app calls
 
-    def show(self, details, state=None, start=None):
+    def show(self, details, state=None, start=None, ship_first=False):
         """Set the status: details (first line), state (second line), start (epoch seconds, for the
-        "elapsed" clock). Only sent when it changes."""
-        activity = {"details": details[:128], "assets": {"large_image": IMAGE, "large_text": "Verse Quartermaster"}}
+        "elapsed" clock). ship_first: member lists say "Playing <details>" (the ship) rather than
+        "Playing <app name>". Only sent when it changes."""
+        activity = {"details": details[:128], "assets": {"large_image": IMAGE, "large_text": "Verse Quartermaster"},
+                    "status_display_type": DETAILS if ship_first else NAME}
         if state:
             activity["state"] = state[:128]
         if start:
@@ -112,14 +115,14 @@ class Presence:
 
 
 def status_lines(ship, crew_of, location, system):
-    """(details, state) for a game session: what you're in, then where."""
-    if crew_of:
-        details = f"Crewing {crew_of[0]}"
-    elif ship:
-        details = f"Flying {ship}"
-    else:
-        details = "On foot"
+    """(details, state, ship_first) for a game session: the ship you're in (member lists then say
+    "Playing RSI Constellation Phoenix"), or "On foot" (they say "Playing Star Citizen"), then where.
+    Crewing someone else's ship says so on the second line."""
     where = location or ""
     if system and system not in where:
         where = f"{where} · {system}" if where else system
-    return details, where or None
+    if crew_of:
+        return crew_of[0], " · ".join(x for x in ("Crew", where) if x), True
+    if ship:
+        return ship, where or None, True
+    return "On foot", where or None, False

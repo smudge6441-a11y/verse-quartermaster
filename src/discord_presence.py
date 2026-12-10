@@ -16,7 +16,7 @@ import struct
 import time
 import uuid
 
-APP_ID = ""                 # the registered "Star Citizen" app's Application ID
+APP_ID = "1580530851450585100"  # the registered "Star Citizen" app's Application ID
 RETRY_S = 30
 HANDSHAKE, FRAME, CLOSE = 0, 1, 2
 

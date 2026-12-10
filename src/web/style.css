@@ -247,6 +247,21 @@ h2 { margin: 2px 0 0; font-size: 18px; font-weight: 600; }
 .modal h3 { margin: 0; padding: 14px 18px 8px; font-size: 15px; }
 .modal .body { padding: 6px 18px; overflow: auto; white-space: pre-line; }
 .modal .buttons { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px 16px; }
+/* Precision jump (Make money → Mining) */
+.pj { white-space: normal; display: flex; flex-direction: column; gap: 10px; }
+.pj .pick { display: grid; grid-template-columns: max-content 1fr auto; gap: 8px 10px; align-items: center; }
+.pj .pick select { width: 100%; }
+.pj .trig { background: var(--panel2); border: 1px solid var(--line2); border-radius: 8px; padding: 10px 12px; }
+.pj .trig .big { font: 600 22px/1.2 Consolas, monospace; color: var(--blue); }
+.pj .trig .sub { color: var(--muted); font-size: 12px; }
+.pj .facts { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; font-size: 13px; }
+.pj .facts b.ok { color: var(--green); } .pj .facts b.warn { color: var(--amber); } .pj .facts b.bad { color: var(--red); }
+.pj .err { color: var(--amber); }
+.pj table { border-collapse: collapse; font-size: 12px; width: 100%; }
+.pj td, .pj th { padding: 2px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+.pj tr.route { cursor: pointer; } .pj tr.route:hover { background: var(--panel2); }
+.pj .pj-note { color: var(--muted); font-size: 11px; }
+.pj .trig .big button { font: 12px "Segoe UI", sans-serif; vertical-align: middle; margin-left: 8px; }
 .form { display: grid; grid-template-columns: max-content 1fr; gap: 8px 12px; align-items: center; white-space: normal; }
 .form > label { color: var(--soft); }
 .form .combo, .form input, .form select { width: 100%; max-width: none; }

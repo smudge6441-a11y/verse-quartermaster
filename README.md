@@ -178,6 +178,16 @@ best-paying contract type.
   do. Posts with a price far above the shops or other buyers, or that are really selling, are marked
   odd and hidden unless *Show odd posts* is ticked. *Open post on UEX* opens it so you can message the
   buyer; agree the trade before you go
+- **Mining → Precision jump…**: where to cut quantum travel to drop into a chosen band of the Aaron Halo,
+  Stanton's asteroid belt. Pick where you jump from, your quantum target and the band (1 to 10, with its
+  rock density); it gives the coordinate to watch with `r_DisplayInfo 1` (X or Y, whichever changes
+  fastest), the value to cut at and whether it rises or falls to it, the stretch where you'd still land
+  in the band, the margin for error (how straight on the jump crosses the belt) and the best routes to
+  that band. The jump runs in a straight line, so the drop-out is where it first meets the band's peak
+  radius around the star. Stations count as their planet's centre; routes passing near the star are
+  warned of, as the game may not plot them. Positions and route method by Jordessey (via
+  [VerseBase](https://verse-base.com/precision-jump.html)), band survey by [cstone.space](https://cstone.space),
+  as of patch 4.10.3 (`web/pjump.json`): check your first jump after a patch.
 - **Mining**: what to mine and where, for the most aUEC. *What to mine* lists every ore by what a SCU
   sells for (refined for ship ores, raw for hand and ROC ores), with the best buyer, the refinery with
   the best yield bonus, the best place to find it, and its scan signature, instability and resistance.
@@ -300,6 +310,7 @@ counts this patch's stats from now on.
 | [Star Citizen Wiki API](https://api.star-citizen.wiki) | Ship and item stats, blueprints, missions (pay, rank, giver) and their reward pools, lootable items | a day to a week |
 | [Loot Verse](https://loot-verse.com) | Where loot spawns: places, loot spots and chances, from the game files (LIVE) | a week |
 | [Strata](https://strata.celd.space/orefinder) (celd.space) | Ores (rarity, signature, instability, resistance) and every place each is found, with its share of the rocks, from the game files. Needs your own free API key; non-commercial use only. Data from celd.space / Strata Mining Tools | a week |
+| Jordessey, via [VerseBase](https://verse-base.com/precision-jump.html); [cstone.space](https://cstone.space) | Precision jump: Stanton's anchor positions and the route method (Jordessey); the Aaron Halo's band radii and density (cstone.space's survey) | built in |
 | [Hangar Manager](https://exrelax.github.io/star-citizen-hangar-manager/) | Your pledges, CCUs and buy-back, read from the browser extension's storage on this PC | read on import |
 
 Prices are player-reported, so each one shows its age: check the terminal before you buy. Commodity

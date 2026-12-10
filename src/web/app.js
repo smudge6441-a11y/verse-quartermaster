@@ -631,6 +631,158 @@ function syncSub() {
   });
 }
 
+/* ---------------------------------------------------------------- precision jump (Aaron Halo) */
+
+// Where to cut quantum travel between two anchors to drop into a band of the Aaron Halo, Stanton's
+// asteroid belt: a ring around the star. The jump runs in a straight line, so the drop-out is where that
+// line first meets the band's peak radius; the coordinate to watch (r_DisplayInfo 1 shows it in metres)
+// is the one changing fastest along the route. The data (pjump.json): anchors by Jordessey via VerseBase,
+// band survey by cstone.space.
+const fmt = n => Number(n).toLocaleString("en-GB");
+const pjump = {
+  data: null,
+  async load() {
+    if (!this.data) this.data = await fetch("pjump.json").then(r => r.json());
+    return this.data;
+  },
+
+  // The first point (0..1 along a→b) where the line is r metres from the star, or null
+  cross(a, b, r) {
+    const d = [b.x - a.x, b.y - a.y, b.z - a.z], q = [a.x, a.y, a.z];
+    const A = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, B = 2 * (q[0] * d[0] + q[1] * d[1] + q[2] * d[2]);
+    const C = q[0] ** 2 + q[1] ** 2 + q[2] ** 2 - r * r, disc = B * B - 4 * A * C;
+    if (!A || disc < 0) return [];
+    const s = Math.sqrt(disc);
+    return [(-B - s) / (2 * A), (-B + s) / (2 * A)].filter(u => u > 1e-10 && u <= 1 + 1e-10).sort((x, y) => x - y);
+  },
+  at(a, b, u) { return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: a.z + (b.z - a.z) * u }; },
+
+  solve(a, b, band) {
+    const d = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
+    const len = Math.hypot(d.x, d.y, d.z);
+    if (!len) return { error: "From and To are the same place." };
+    const us = this.cross(a, b, band.peak * 1000);
+    if (!us.length) {
+      const t = Math.max(0, Math.min(1, -(a.x * d.x + a.y * d.y + a.z * d.z) / (len * len)));
+      const p = this.at(a, b, t), far = Math.max(Math.hypot(a.x, a.y, a.z), Math.hypot(b.x, b.y, b.z));
+      return { error: `This jump never reaches ${band.name} (${fmt(band.peak)} km from the star): it runs from `
+        + `${fmt(Math.round(Math.hypot(p.x, p.y, p.z) / 1000))} to ${fmt(Math.round(far / 1000))} km out.` };
+    }
+    // How near the whole jump passes the star: the game won't plot a jump through it
+    const t = Math.max(0, Math.min(1, -(a.x * d.x + a.y * d.y + a.z * d.z) / (len * len)));
+    const c = this.at(a, b, t), starKm = Math.hypot(c.x, c.y, c.z) / 1000;
+    const u = us[0], p = this.at(a, b, u), axis = Math.abs(d.x) >= Math.abs(d.y) ? "x" : "y";
+    const rlen = Math.hypot(p.x, p.y, p.z);
+    // How straight on it crosses: 1 = straight out from the star, 0 = along the belt
+    const f = Math.abs((d.x * p.x + d.y * p.y + d.z * p.z) / (len * rlen));
+    const near = (r, u0) => { const xs = this.cross(a, b, r * 1000); return xs.length ? xs.reduce((m, x) => Math.abs(x - u0) < Math.abs(m - u0) ? x : m) : null; };
+    const ui = near(band.inner, u), uo = near(band.outer, u);
+    const edges = [ui, uo].filter(x => x != null).sort((x, y) => x - y).map(x => this.at(a, b, x)[axis]);
+    return {
+      u, p, axis, rising: d[axis] >= 0, trig: p[axis], f, angle: Math.acos(Math.min(1, f)) * 180 / Math.PI,
+      margin: f >= 0.5 ? ["High", "ok"] : f >= 0.25 ? ["Moderate", "warn"] : ["Skims the band", "bad"],
+      starKm, zKm: Math.abs(p.z) / 1000, km: len / 1000 * u, leftKm: len / 1000 * (1 - u),
+      inside: (band.outer - band.inner) / Math.max(f, 0.01),     // km of the route inside the band
+      edges: edges.length === 2 ? edges : null,
+    };
+  },
+
+  NEAR_STAR_KM: 9e6,       // a jump passing nearer the star than this may not plot: not suggested, and warned of
+
+  height(zKm, half) { return zKm <= half * 0.6 ? ["Well inside", "ok"] : zKm <= half ? ["Near the edge", "warn"] : ["Above or below the belt", "bad"]; },
+
+  // The routes to a band with the most margin
+  best(band, n = 6) {
+    const A = this.data.anchors, out = [];
+    for (const a of A) for (const b of A) {
+      if (a === b || (a.x === b.x && a.y === b.y)) continue;
+      const s = this.solve(a, b, band);
+      if (!s.error && s.zKm <= this.data.beltHalfHeightKm * 0.6 && s.starKm >= this.NEAR_STAR_KM) out.push({ a, b, s });
+    }
+    // one route from each place (a station and its planet are one place), for a choice of where to start
+    const seen = new Set();
+    return out.sort((x, y) => y.s.f - x.s.f || x.s.km - y.s.km)
+      .filter(r => { const k = `${r.a.x},${r.a.y}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, n);
+  },
+
+  async open() {
+    let D;
+    try { D = await this.load(); } catch (e) { return message(`Couldn't load the route data: ${e.message}`, "Precision jump"); }
+    const saved = store.get("pjump", {});
+    const select = (id) => {
+      const s = el("select", { id });
+      for (const g of ["Planets", "Moons", "Lagrange points", "Stations"]) {
+        const og = el("optgroup", { label: g });
+        D.anchors.forEach((a, i) => { if (a.group === g) og.append(el("option", { value: i }, a.name)); });
+        s.append(og);
+      }
+      return s;
+    };
+    const from = select("pj-from"), to = select("pj-to");
+    const band = el("select", {});
+    D.bands.forEach((b, i) => band.append(el("option", { value: i }, `${b.name} · ${b.density.replace("-", " ")} density · ${fmt(b.peak)} km`)));
+    const idx = (n, dflt) => { const i = D.anchors.findIndex(a => a.name === n); return i >= 0 ? i : dflt; };
+    from.value = idx(saved.from || "microTech", 0);
+    to.value = idx(saved.to || "Hurston", 1);
+    band.value = Math.min(D.bands.length - 1, saved.band ?? 4);
+    const swap = el("button", { title: "Swap From and To", onclick: () => { [from.value, to.value] = [to.value, from.value]; show(); } }, "⇄");
+    const out = el("div", { class: "pj-out" });
+    const body = el("div", { class: "pj" },
+      el("div", { class: "pick" },
+        el("label", { for: "pj-from" }, "From"), from, swap,
+        el("label", { for: "pj-to" }, "Quantum to"), to, el("span"),
+        el("label", {}, "Halo band"), band, el("span")),
+      out,
+      el("div", { class: "pj-note" }, "In game: open the console (`), type ", el("b", {}, "r_DisplayInfo 1"),
+        " to show your position, set your quantum target and jump; cut the drive when the coordinate reaches the value. "
+        + "Stations count as their planet's centre. Route method and positions by Jordessey (via VerseBase), band survey by "
+        + "cstone.space, as of patch 4.10.3: a patch can move things, so check the first jump."));
+
+    const show = () => {
+      store.set("pjump", { from: D.anchors[from.value].name, to: D.anchors[to.value].name, band: +band.value });
+      const a = D.anchors[from.value], b = D.anchors[to.value], bd = D.bands[band.value];
+      const s = this.solve(a, b, bd);
+      out.innerHTML = "";
+      if (s.error) {
+        out.append(el("p", { class: "err" }, s.error + " Try another route below."));
+      } else {
+        const ax = s.axis.toUpperCase(), value = fmt(Math.round(s.trig));
+        const copy = el("button", { onclick: () => navigator.clipboard.writeText(String(Math.round(s.trig)))
+          .then(() => { copy.textContent = "Copied"; }, () => { copy.textContent = "Couldn't copy"; }) }, "Copy");
+        const h = this.height(s.zKm, D.beltHalfHeightKm);
+        out.append(
+          el("div", { class: "trig" },
+            el("div", { class: "sub" }, `Cut the drive as ${ax} ${s.rising ? "rises" : "falls"} to`),
+            el("div", { class: "big" }, `${ax} = ${value} `, copy),
+            el("div", { class: "sub" }, `metres, as r_DisplayInfo shows it · ${fmt(Math.round(s.km))} km into the `
+              + `${fmt(Math.round(s.km + s.leftKm))} km jump`)),
+          el("div", { class: "facts" },
+            el("span", {}, "Margin for error"), el("span", {}, el("b", { class: s.margin[1] }, s.margin[0]),
+              ` · crosses ${Math.round(s.angle)}° off straight out · about ${fmt(Math.round(s.inside))} km of the route is inside the band`),
+            el("span", {}, "Height in the belt"), el("span", {}, el("b", { class: h[1] }, h[0]),
+              ` · ${fmt(Math.round(s.zKm))} km off the middle (the belt is ±${fmt(D.beltHalfHeightKm)} km)`),
+            ...(s.starKm < this.NEAR_STAR_KM ? [el("span", {}, "Route"), el("span", {}, el("b", { class: "warn" }, "Passes near the star"),
+              ` · ${fmt(Math.round(s.starKm))} km from it: the game may not plot this jump`)] : []),
+            ...(s.edges ? [el("span", {}, "The band runs"), el("span", {},
+              `${ax} ${fmt(Math.round(s.edges[0]))} to ${fmt(Math.round(s.edges[1]))}: cut anywhere in there to land in it`)] : [])));
+      }
+      const rows = this.best(bd).map(r => {
+        const tr = el("tr", { class: "route", title: "Use this route", onclick: () => {
+          from.value = D.anchors.indexOf(r.a); to.value = D.anchors.indexOf(r.b); show(); } },
+          el("td", {}, r.a.name), el("td", {}, "→ " + r.b.name), el("td", {}, r.s.margin[0]),
+          el("td", {}, `${Math.round(r.s.angle)}°`), el("td", {}, `${fmt(Math.round(r.s.km / 1000))} Mm`));
+        return tr;
+      });
+      out.append(el("div", {}, el("b", {}, `Best routes to ${bd.name}`), " (most margin first; click one to use it)",
+        el("table", {}, el("tr", {}, el("th", {}, "From"), el("th", {}, "Quantum to"), el("th", {}, "Margin"),
+          el("th", {}, "Angle"), el("th", {}, "Jump to the cut")), ...rows)));
+    };
+    for (const s of [from, to, band]) s.addEventListener("change", show);
+    show();
+    await dialog("Precision jump · Aaron Halo", body, [["ok", "Close", true]]);
+  },
+};
+
 /* ---------------------------------------------------------------- hauling contracts (typed in by hand) */
 
 const haul = {
@@ -851,6 +1003,8 @@ const handlers = {
       return;
     }
   },
+
+  "precision-jump"() { pjump.open(); },
 
   "open-post"(tab) { if (tab.data.o_url) window.open(tab.data.o_url, "_blank", "noopener"); },
   "to-finder"(tab) {

@@ -19,6 +19,13 @@ import uuid
 APP_ID = "1580530851450585100"  # the registered "Star Citizen" app's Application ID
 RETRY_S = 30
 IMAGE = "vq"                # the app's Rich Presence art asset: Verse Quartermaster's icon
+# A ship badge (the app's "ship_<maker>" art assets: a ship in the maker's colour, as on the data screen)
+# goes on the corner of the icon while you're in a ship; keyed by the first word of the ship's name
+BADGES = {"aegis": "aegis", "anvil": "anvil", "aopoa": "aopoa", "xian": "aopoa", "argo": "argo", "banu": "banu",
+          "c.o.": "co", "consolidated": "co", "crusader": "crusader", "drake": "drake", "esperia": "esperia",
+          "gatac": "gatac", "greycat": "greycat", "kruger": "kruger", "mirai": "mirai", "misc": "misc",
+          "origin": "origin", "rsi": "rsi", "tumbril": "tumbril", "vanduul": "vanduul", "vncl": "vanduul"}
+SHIP, ON_FOOT = "\U0001F680", "\U0001F6B6"   # the emoji before the first line
 HANDSHAKE, FRAME, CLOSE = 0, 1, 2
 NAME, DETAILS = 0, 2           # status_display_type: what member lists show after "Playing"
 
@@ -80,11 +87,16 @@ class Presence:
 
     # --- what the rest of the app calls
 
-    def show(self, details, state=None, start=None, ship_first=False):
+    def show(self, details, state=None, start=None, ship_first=False, ship=None):
         """Set the status: details (first line), state (second line), start (epoch seconds, for the
         "elapsed" clock). ship_first: member lists say "Playing <details>" (the ship) rather than
-        "Playing <app name>". Only sent when it changes."""
-        activity = {"details": details[:128], "assets": {"large_image": IMAGE, "large_text": "Verse Quartermaster"},
+        "Playing <app name>". ship: the ship's name, for its maker's badge. Only sent when it changes."""
+        assets = {"large_image": IMAGE, "large_text": "Verse Quartermaster"}
+        if ship:
+            maker = ship.split(" ")[0]
+            key = BADGES.get(maker.lower())
+            assets |= {"small_image": f"ship_{key}" if key else "ship", "small_text": ship}
+        activity = {"details": details[:128], "assets": assets,
                     "status_display_type": DETAILS if ship_first else NAME}
         if state:
             activity["state"] = state[:128]
@@ -122,7 +134,7 @@ def status_lines(ship, crew_of, location, system):
     if system and system not in where:
         where = f"{where} · {system}" if where else system
     if crew_of:
-        return crew_of[0], " · ".join(x for x in ("Crew", where) if x), True
+        return f"{SHIP} {crew_of[0]}", " · ".join(x for x in ("Crew", where) if x), True
     if ship:
-        return ship, where or None, True
-    return "On foot", where or None, False
+        return f"{SHIP} {ship}", where or None, True
+    return f"{ON_FOOT} On foot", where or None, False

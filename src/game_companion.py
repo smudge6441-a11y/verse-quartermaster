@@ -1119,7 +1119,8 @@ class Companion:
         s = self.session
         where = (s.location or "").replace(gamelog.GUESS, "") if cfg["discord_where"] else None
         details, state, ship_first = discord_presence.status_lines(s.ship, s.crew_of, where, s.system)
-        self.discord.show(details, state, s.start.timestamp() if s.start else None, ship_first)
+        self.discord.show(details, state, s.start.timestamp() if s.start else None, ship_first,
+                          (s.crew_of or (s.ship,))[0])
 
     def make_overlay(self, cfg):
         try:

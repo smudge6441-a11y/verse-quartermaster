@@ -48,7 +48,7 @@ At the top right of Verse Quartermaster:
 | --- | --- | --- |
 | **Game companion** | Follows the game while it runs: money and cargo for the *Trading* tab, your sessions, deaths and crimes. Off, the app doesn't read anything from the game. | The game's live data (step 1) for money and your ship |
 | **Scan overlay** | A small box over the game showing your mining and salvage scans: the signature value and what it is (*Copper x3*, *Quantanium*), coloured by rarity. Drag it where you like; it never takes focus from the game. | *Game companion* on; the game in **Borderless** or **Windowed** mode |
-| **Discord** | Puts your ship on Discord while you play: member lists say *Playing Drake Cutlass Black* (*Playing Star Citizen* on foot), and your profile adds where you are (*Port Tressler · Stanton*) and how long you've played. Anyone who can see your Discord profile sees where you are, so leave it off if you'd rather not. | *Game companion* on, and the Discord app running on this PC |
+| **Discord** | Puts your ship on Discord while you play: member lists say *Playing 🚀 Drake Cutlass Black* (*Playing Star Citizen* on foot), and your profile adds a badge in the ship maker's colour, where you are (*Port Tressler · Stanton*) and how long you've played. Anyone who can see your Discord profile sees where you are, so leave it off if you'd rather not. | *Game companion* on, and the Discord app running on this PC |
 | **SignalRGB** | Your SignalRGB lights go amber when you're targeted and red on a missile lock or when you're hit. | *Game companion* on, the game's live data (step 1), and SignalRGB running |
 
 They're all off the first time you run the app; turn on the ones you want, and they stay as you left them.

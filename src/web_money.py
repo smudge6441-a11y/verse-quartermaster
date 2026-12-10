@@ -7,6 +7,7 @@ import threading
 import time
 import uuid
 
+import cargo
 import mining
 import money as mn
 from fleet import PADS
@@ -27,6 +28,15 @@ PAGES = ["missions", "salvage", "hauling", "orders", "mining", "refinery", "pira
 PAD_OF = {label: pad for pad, label in PADS.items()}
 
 
+def _haul_row(r):
+    """A Hauling row as saved, also from 2.5 and before (which had SCU, not cargo)."""
+    cargo_ = r.get("cargo")
+    if cargo_ is None:
+        cargo_ = str(r.get("scu") or "")
+    return {"on": bool(r.get("on", True)), "name": str(r.get("name") or ""), "cargo": str(cargo_),
+            "pay": r.get("pay", ""), "min": r.get("min", "")}
+
+
 class MoneyView(View):
     name = "money"
 
@@ -39,8 +49,9 @@ class MoneyView(View):
         self.market.done.append(self.market_loaded)
         finder_view.job.done.append(lambda d: self.mats.data is None and not self.mats.busy and self.mats.start())
         self.mine_uex = Job("mining", mining.load_uex)
+        self.grids = Job("cargo", cargo.load)       # ships' cargo grids, for Hauling
         self.mine_strata = Job("strata", self.load_strata)
-        self.jobs = [self.job, self.mine_uex, self.mine_strata]
+        self.jobs = [self.job, self.mine_uex, self.mine_strata, self.grids]
         self.best = {"salvage": 0, "hauling": 0, "orders": None, "type": None, "mining": None}
         self.o_rows, self.o_ver, self.o_shown = [], None, []
         self.m_shown = []
@@ -136,8 +147,8 @@ class MoneyView(View):
                "s_sell": {"value": c.get("salvage_sell_min", 15)},
                "s_rpct": {"value": c.get("salvage_refine_pct", mn.REFINE_PCT)},
                "s_rcost_scu": {"value": c.get("salvage_refine_scu", mn.REFINE_COST)},
-               "h_rows": {"value": c.get("haul_contracts") or [
-                   {"name": "Example: Covalex, Lorville to Everus Harbor", "pay": 48000, "scu": 96, "min": 25}]},
+               "h_rows": {"value": [_haul_row(r) for r in c.get("haul_contracts") or [
+                   {"name": "Example: Covalex, Lorville to Everus Harbor", "cargo": "4x8, 2x16", "pay": 48000, "min": 25}]]},
                "o_search": {"value": c.get("orders_search", "")},
                "o_way": options([(w, label) for label, w in WAYS], c.get("orders_way", "loot")),
                "o_odd": {"value": c.get("orders_odd", False)},
@@ -548,32 +559,97 @@ class MoneyView(View):
                     "Every refinery takes it: yields are UEX's, reported by players, and \"not reported\" only means "
                     "nobody has yet."])}}
 
-    # Hauling
+    # Hauling: your loads (contracts' crates, or SCU of a commodity) in the ship's cargo grids
 
     def hauling(self, p):
         c = self.cfg
-        opts, vid = self.ship_options(lambda v: v["scu"] >= 2 and "ground vehicle" not in v["roles"], "haul_ship")
+        opts, vid = self.ship_options(lambda v: v["scu"] >= 1 and "ground vehicle" not in v["roles"], "haul_ship")
         if p and p.get("h_ship") in self.d["vehicles"]:
             vid = p["h_ship"]
-        hold = self.d["vehicles"][vid]["scu"] if vid in self.d["vehicles"] else 0
-        contracts = (p or {}).get("h_rows")
-        if contracts is None:
-            contracts = self.controls()["h_rows"]["value"]
-        calc, best, rows = [], (0, -1), []
-        for i, r in enumerate(contracts):
-            pay, scu, mins = num(r.get("pay")), num(r.get("scu")), num(r.get("min"))
-            rows.append({"name": str(r.get("name") or ""), "pay": pay, "scu": scu, "min": mins})
-            trips = math.ceil(scu / hold) if hold and scu else 1
-            total = trips * mins
-            hour = mn.per_hour(pay, total)
-            calc.append([str(trips) if hold and scu else "", f"{total:g} min" if total else "",
-                         money(hour) if hour else "", money(pay / scu) if scu else ""])
+        v = self.d["vehicles"].get(vid) or {}
+        ship = cargo.find(self.grids.data or {}, v.get("name"), v.get("short"))
+        hold = ship["scu"] if ship else v.get("scu") or 0
+        rows = (p or {}).get("h_rows")
+        rows = [_haul_row(r) for r in (rows if rows is not None else self.controls()["h_rows"]["value"])]
+        calc, best, loads, errs = [], (0, -1), [], []
+        for i, r in enumerate(rows):
+            scu, crates, err = cargo.parse(r["cargo"])
+            if err:
+                errs.append(f"{_esc(r['name'] or f'Row {i + 1}')}: {_esc(err)}")
+            loads.append((scu, crates))
+            total = scu or sum(crates)
+            pay, mins = num(r["pay"]), num(r["min"])
+            never = []
+            if ship and total:
+                n, never = cargo.trips(ship, (scu, crates))
+            else:
+                n = math.ceil(total / hold) if hold and total else 1
+            hour = 0 if never else mn.per_hour(pay, n * mins)
+            calc.append(["won't fit" if never else str(n) if hold and total else "",
+                         "" if never or not mins else f"{n * mins:g} min",
+                         money(hour) if hour else "", money(pay / total) if total and pay else ""])
             if hour > best[0]:
                 best = (hour, i)
         self.best["hauling"] = best[0]
-        c.update(haul_contracts=[{k: (int(v) if isinstance(v, float) and v.is_integer() else v) for k, v in r.items()}
+        c.update(haul_contracts=[{k: (int(x) if isinstance(x, float) and x.is_integer() else x) for k, x in r.items()}
                                  for r in rows], haul_ship=vid)
-        return {"controls": {"h_ship": options(opts, vid)}, "haul": {"calc": calc, "best": best[1]}}
+        pic, info = self.haul_picture(v, ship, rows, loads, errs)
+        return {"controls": {"h_ship": options(opts, vid)}, "haul": {"calc": calc, "best": best[1]},
+                "html": {"h_grid": pic, "h_info": info}}
+
+    def haul_picture(self, v, ship, rows, loads, errs):
+        """The picture of the ticked loads in the grids, and what it says, for the right of it."""
+        name = _esc(v.get("name") or "this ship")
+        if not ship:
+            why = ("Downloading the ships' cargo grids…" if self.grids.busy and self.grids.data is None else
+                   f"The Star Citizen Wiki has no cargo grid for the {name}" +
+                   (" yet (a concept ship, or not flyable)." if v.get("concept") else "."))
+            return f'<div class="cargo-none dim">{why}</div>', ""
+        on = [i for i, r in enumerate(rows) if r["on"] and (loads[i][0] or loads[i][1])]
+        hold, left = cargo.pack(ship, [loads[i] for i in on])
+        names = [rows[i]["name"] or f"Load {i + 1}" for i in on]
+        top = cargo.biggest(ship)
+        grids = ship["grids"]
+        out = [f'<h3>{name}</h3><p>{ship["scu"]:,} SCU in {len(grids)} grid{"s" if len(grids) > 1 else ""}, '
+               f'crates up to <b>{top} SCU</b>.</p><ul class="cargo-grids">']
+        for gi, g in enumerate(grids):
+            out.append(f'<li>Hold {gi + 1}: {g["scu"]:,} SCU, {g["w"]} × {g["l"]} cells, {g["h"]} high'
+                       f'{", outside" if g["outside"] else ""} · crates up to {max((s for s in cargo.SIZES if cargo.turns(s, g)), default=0)}</li>')
+        out.append("</ul>")
+        used = hold.scu()
+        if not on:
+            out.append('<p class="dim">Tick a load in the table below to see it in the hold.</p>')
+        elif left:
+            want = sum(loads[i][0] or sum(loads[i][1]) for i in on)
+            close = (" It's under the ship's SCU, so another arrangement may squeeze it in, but leave room to spare."
+                     if want <= ship["scu"] else "")
+            out.append(f'<p class="red"><b>Doesn\'t fit:</b> {cargo.mix([s for s, _ in left])} SCU '
+                       f'({sum(s for s, _ in left):,} SCU) left over.{close}</p>')
+        else:
+            out.append(f'<p class="green"><b>Everything fits:</b> {used:,} of {ship["scu"]:,} SCU, '
+                       f'{ship["scu"] - used:,} SCU free.</p>')
+        for k, i in enumerate(on):
+            mine = [pl[7] for pl in hold.placed if pl[8] == k]
+            out.append(f'<div class="cargo-load"><i style="background:{cargo.COLOURS[k % len(cargo.COLOURS)]}"></i>'
+                       f'<b>{_esc(names[k])}</b>: ')
+            if loads[i][0]:
+                buy = cargo.steps(mine)
+                out.append(f'{loads[i][0]:,} SCU as {cargo.mix(mine) or "nothing"}.')
+                if buy:
+                    out.append("<br>At the terminal: " + ", then ".join(
+                        f"buy {scu:,} SCU with <b>max crate {s}</b>" for scu, s in buy) + ".")
+            else:
+                out.append(f'{cargo.mix(loads[i][1])} SCU crates' +
+                           ("" if len(mine) == len(loads[i][1]) else f', <span class="red">{len(loads[i][1]) - len(mine)} don\'t fit</span>') + ".")
+            out.append("</div>")
+        if on:
+            out.append('<p class="dim">Load each hold\'s floor first, biggest crates first, then the layers above '
+                       '(↑ marks the top of a crate standing on the layer below). This is one way it all fits; '
+                       'any arrangement with the same crates works.</p>')
+        out += [f'<p class="red">{e}</p>' for e in errs]
+        out.append(f'<p class="dim">Grid sizes: Star Citizen Wiki, from the game files'
+                   f'{" (" + _esc(ship["version"]) + ")" if ship.get("version") else ""}.</p>')
+        return cargo.svg(ship, hold, names), "".join(out)
 
     # Buy orders
 

@@ -170,7 +170,8 @@ def wiki_vehicle(uuid, name, maker, cls, full=False):
          "manufacturer": {"name": maker}, "version": "4.3.2-LIVE.10000000", "is_spaceship": True, "size_class": 2,
          "agility": {"pitch": 70, "yaw": 60}, "port_tags": [],
          "power": {"used_segments_grouped": {"weapons": 6, "shields": 4}},
-         "cooling": {"used_segments_shields_grouped": {"weapons": 3, "shields": 3}}}
+         "cooling": {"used_segments_shields_grouped": {"weapons": 3, "shields": 3}},
+         "cargo_grids": CARGO_GRIDS.get(cls, [])}
     if full:
         v["ports"] = [port("hardpoint_weapon_left", "WeaponGun", 3, "g-stock"),
                       port("hardpoint_weapon_right", "WeaponGun", 3, "g-stock"),
@@ -183,10 +184,20 @@ def wiki_vehicle(uuid, name, maker, cls, full=False):
     return v
 
 
+def _cg(w, l, h, scu, box, mx):
+    return {"width": w, "length": l, "height": h, "scu": scu, "max_scu_box": box, "external": False,
+            "max_size": {"x": mx[0], "y": mx[1], "z": mx[2]}}
+
+
+# Cargo grids as the real Wiki has them (4.x)
+CARGO_GRIDS = {"DRAK_Cutlass_Black": [_cg(5, 6.25, 2.5, 40, 2, (2.5, 1.25, 1.25)), _cg(1.25, 3.75, 2.5, 6, 1, (1.25, 1.25, 1.25))],
+               "CRUS_Starlifter_C2": [_cg(10, 18.75, 5, 480, 32, (10, 10, 2.5)), _cg(7.5, 11.25, 5, 216, 32, (7.5, 10, 2.5))]}
+
 WIKI_SHIPS = [("v-gladius", "Gladius", "Aegis Dynamics", "AEGS_Gladius"),
               ("v-gladius-pir", "Gladius Pirate Edition", "Aegis Dynamics", "AEGS_Gladius_Pirate"),
               ("v-cutlass", "Cutlass Black", "Drake Interplanetary", "DRAK_Cutlass_Black"),
-              ("v-buccaneer", "Buccaneer", "Drake Interplanetary", "DRAK_Buccaneer")]
+              ("v-buccaneer", "Buccaneer", "Drake Interplanetary", "DRAK_Buccaneer"),
+              ("v-c2", "C2 Hercules Starlifter", "Crusader Industries", "CRUS_Starlifter_C2")]
 
 BLUEPRINTS = [("bp-arden", "Arden-SL Helmet", "Armor", "Helmet", False, 240, [(None, 2, "Titanium Plate"), (0.4, None, "Carinite")]),
               ("bp-fs9", "FS-9 LMG", "Personal Weapon", "LMG", False, 600, [(1.2, None, "Titanium"), (0.5, None, "Laranite")]),

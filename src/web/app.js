@@ -783,20 +783,21 @@ const pjump = {
   },
 };
 
-/* ---------------------------------------------------------------- hauling contracts (typed in by hand) */
+/* ---------------------------------------------------------------- hauling: loads typed in by hand */
 
 const haul = {
   rows: [], sel: -1, calc: [], best: -1,
   el: null,
-  COLS: ["Contract", "Pay (aUEC)", "SCU", "Minutes a trip", "Trips", "Total time", "Per hour", "Per SCU"],
-  set(rows) { this.rows = rows.map(r => ({ name: r.name ?? "", pay: r.pay ?? "", scu: r.scu ?? "", min: r.min ?? "" })); this.render(); },
+  COLS: ["", "Load", "Crates or SCU", "Pay (aUEC)", "Minutes a trip", "Trips", "Total time", "Per hour", "Per SCU"],
+  F: ["name", "cargo", "pay", "min"],
+  set(rows) { this.rows = rows.map(r => ({ on: r.on ?? true, name: r.name ?? "", cargo: r.cargo ?? "", pay: r.pay ?? "", min: r.min ?? "" })); this.render(); },
   render() {
     this.el = this.el || $("#haul");
-    let h = "<table><thead><tr>" + this.COLS.map((c, i) => `<th${i === 0 ? ' style="width:100%"' : ""}>${c}</th>`).join("") + "</tr></thead><tbody>";
+    let h = "<table><thead><tr>" + this.COLS.map((c, i) => `<th${i === 1 ? ' style="width:100%"' : ""}${i === 0 ? ' title="Show in the hold"' : ""}>${c}</th>`).join("") + "</tr></thead><tbody>";
     this.rows.forEach((r, i) => {
       const c = this.calc[i] || ["", "", "", ""];
-      h += `<tr data-i="${i}" class="${i === this.sel ? "on" : ""}">` +
-        ["name", "pay", "scu", "min"].map(f => `<td><input data-f="${f}" value="${esc(r[f])}"${f === "name" ? "" : ' class="r" inputmode="numeric"'}></td>`).join("") +
+      h += `<tr data-i="${i}" class="${i === this.sel ? "on" : ""}"><td><input type="checkbox" data-f="on" title="Show in the hold"${r.on ? " checked" : ""}></td>` +
+        this.F.map(f => `<td><input data-f="${f}" value="${esc(r[f])}"${f === "pay" || f === "min" ? ' class="r" inputmode="numeric"' : f === "cargo" ? ' placeholder="4x8, 2x16 or 96"' : ""}></td>`).join("") +
         c.map((v, j) => `<td class="calc r${j === 2 && i === this.best ? " best" : ""}">${esc(v)}</td>`).join("") + "</tr>";
     });
     this.el.innerHTML = h + "</tbody></table>";
@@ -816,7 +817,8 @@ const haul = {
     this.el.addEventListener("input", e => {
       const tr = e.target.closest("tr[data-i]");
       if (!tr) return;
-      this.rows[+tr.dataset.i][e.target.dataset.f] = e.target.value;
+      const f = e.target.dataset.f;
+      this.rows[+tr.dataset.i][f] = f === "on" ? e.target.checked : e.target.value;
       send();
     });
     this.el.addEventListener("focusin", e => {
@@ -958,7 +960,7 @@ const handlers = {
     tab.apply(await api("/api/tab/money/save_ranks", { ranks }));
   },
 
-  "haul-add"(tab) { haul.rows.push({ name: "", pay: "", scu: "", min: "" }); haul.sel = haul.rows.length - 1; haul.render(); tab.fill("h_rows").then(() => $$("#haul tbody tr input")[haul.sel * 4]?.focus()); },
+  "haul-add"(tab) { haul.rows.push({ on: true, name: "", cargo: "", pay: "", min: "" }); haul.sel = haul.rows.length - 1; haul.render(); tab.fill("h_rows").then(() => $$("#haul tbody tr input[data-f=name]")[haul.sel]?.focus()); },
   "haul-remove"(tab) { if (haul.sel < 0 || haul.sel >= haul.rows.length) return; haul.rows.splice(haul.sel, 1); haul.sel = -1; haul.render(); tab.fill("h_rows"); },
 
   "job-add"(tab) { jobForm(tab, null); },

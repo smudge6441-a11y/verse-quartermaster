@@ -222,11 +222,17 @@
     <div class="pane" data-pane="hauling">
       <div class="bar">
         <label class="wide">Ship <div class="combo" data-c="h_ship"></div></label>
-        <button data-js="haul-add">Add contract</button>
+        <button data-js="haul-add" title="Add a hauling contract or a commodity you're buying">Add load</button>
         <button data-js="haul-remove">Remove</button>
       </div>
-      <div class="note">Type in the hauling contracts your mobiGlas offers. A contract bigger than your hold takes more trips, each as long as the minutes you give.</div>
-      <div class="tt grow-y" id="haul"></div>
+      <div class="note">Add what you're carrying: a contract's crates as count x size (<b>4x8, 2x16</b>) or SCU of a commodity (<b>96</b>), whose crates are picked for you. Ticked loads are drawn in the ship's cargo grids. Pay and minutes a trip compare contracts.</div>
+      <div class="split v grow-y" data-split="haul-v" data-sizes="66">
+        <div class="split h" data-split="haul-h" data-sizes="62">
+          <div class="rich cargo-pic" data-h="h_grid"></div>
+          <div class="rich detail" data-h="h_info"></div>
+        </div>
+        <div class="tt" id="haul"></div>
+      </div>
     </div>
 
     <div class="pane" data-pane="orders">

@@ -318,7 +318,25 @@ top = rows(r["tables"]["salvage"])[0]["c"]
 check(abs(cash(top[5]) - cash(top[4]) * 1000) < 2 and "Refined first" not in r["text"]["s_note"], "RMC sells as it comes")
 rows_h = [{"name": "A", "pay": "48000", "scu": "96", "min": "25"}, {"name": "B", "pay": "90,000", "scu": "800", "min": "40"}]
 r = call("money", "fill", **dict(C["money"], h_ship="102", h_rows=rows_h, _changed="h_rows"))
-check(r["haul"]["calc"][1][0] == "2" and r["haul"]["best"] == 0, f"hauling: {r['haul']}")
+check(r["haul"]["calc"][1][0] == "2" and r["haul"]["best"] == 0, f"hauling, rows saved by 2.5: {r['haul']}")
+check("<svg" in r["html"]["h_grid"] and "Doesn't fit" in r["html"]["h_info"], "hauling: 896 SCU drawn in a 696 SCU C2, too much")
+rows_h = [{"on": True, "name": "Laranite", "cargo": "600", "pay": "", "min": ""},
+          {"on": True, "name": "Covalex", "cargo": "4x8, 2x16", "pay": "30000", "min": "20"},
+          {"on": False, "name": "Not loaded", "cargo": "10x32", "pay": "1", "min": "1"}]
+r = call("money", "fill", **dict(C["money"], h_ship="102", h_rows=rows_h, _changed="h_rows"))
+info = r["html"]["h_info"]
+check("Everything fits" in info and "664 of 696 SCU" in info and "max crate 32" in info and "Not loaded" not in info,
+      f"hauling: Laranite and a contract fit the C2 together, the unticked load left out: {info[:300]}")
+check(r["html"]["h_grid"].count("Hold ") == 8, "hauling: the C2 drawn as two grids of four layers")
+rows_h = [{"on": True, "name": "Big crates", "cargo": "2x32", "pay": "9000", "min": "10"},
+          {"on": True, "name": "Bad", "cargo": "3 boxes", "pay": "", "min": ""}]
+r = call("money", "fill", **dict(C["money"], h_ship="101", h_rows=rows_h, _changed="h_rows"))
+check(r["haul"]["calc"][0][0] == "won't fit" and "Doesn't fit" in r["html"]["h_info"]
+      and "count x size" in r["html"]["h_info"], f"hauling: 32s in a Cutlass, and a typo: {r['haul']}")
+rows_h = [{"on": True, "name": "Fill", "cargo": "46", "pay": "", "min": ""}]
+r = call("money", "fill", **dict(C["money"], h_ship="101", h_rows=rows_h, _changed="h_rows"))
+check("Everything fits" in r["html"]["h_info"] and "buy 40 SCU with <b>max crate 2</b>, then buy 6 SCU with <b>max crate 1</b>"
+      in r["html"]["h_info"], f"hauling: a full Cutlass, bought in two steps: {r['html']['h_info'][:400]}")
 for way in ("", "loot", "shop", "craft", "mine", "none"):
     r = call("money", "fill", **dict(C["money"], o_way=way, o_odd=True, _changed="o_way"))
     n = len(rows(r["tables"]["orders"]))

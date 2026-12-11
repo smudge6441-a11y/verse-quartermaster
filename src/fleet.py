@@ -84,13 +84,54 @@ def store_key(name):
 
 
 def _rsi_store():
-    """What RSI's pledge store sells now, from its upgrade tool (public, no sign-in): {name key: sale}."""
+    """What RSI's pledge store sells now (public, no sign-in): {name key: sale}. Prices, warbonds and what a
+    CCU can upgrade into from its upgrade tool; whether a ship can be bought on its own from the store's
+    ship list, as its "Available for purchase" filter shows it (the upgrade tool lists nearly every ship)."""
     body = json.dumps({"query": "query { ships { name msrp skus { title price available } } }"}).encode()
     req = urllib.request.Request(RSI_UPGRADES, data=body, headers={
         "Content-Type": "application/json", "User-Agent": "starcitizen-quartermaster/2.0"})
     with urllib.request.urlopen(req, timeout=60) as r:
         ships = json.load(r)["data"]["ships"]
-    return {" ".join(sorted(store_key(s["name"]))): store_sale(s) for s in ships}
+    return with_sale({" ".join(sorted(store_key(s["name"]))): store_sale(s) for s in ships}, _rsi_for_sale())
+
+
+RSI_GRAPHQL = "https://robertsspaceindustries.com/graphql"
+SHIP_LIST = """query GetShipList($query: SearchQuery!, $storeFront: String = "pledge") {
+  store(name: $storeFront, browse: true) { search(query: $query) { count totalCount
+    resources { ... on RSIShip { name msrp } } } } }"""
+
+
+def _rsi_for_sale():
+    """The ships RSI's store sells on their own now (its ship list, "Available for purchase"): {name: price}."""
+    names, page = {}, 1
+    while True:
+        body = json.dumps([{"operationName": "GetShipList", "query": SHIP_LIST, "variables": {
+            "storeFront": "pledge", "query": {"page": page, "limit": 100, "sort": {"field": "name", "direction": "asc"},
+                                              "ships": {"filters": {"sale": [True]}, "all": False}}}}]).encode()
+        req = urllib.request.Request(RSI_GRAPHQL, data=body, headers={
+            "Content-Type": "application/json", "User-Agent": "starcitizen-quartermaster/2.0"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            s = json.load(r)[0]["data"]["store"]["search"]
+        got = {html.unescape(x["name"]): (x.get("msrp") or 0) / 100 for x in s["resources"] if x and x.get("name")}
+        names.update(got)
+        if not got or len(names) >= (s.get("totalCount") or 0) or page >= 20:
+            break
+        page += 1
+    if not names:
+        raise ValueError("RSI's store listed no ships for sale")
+    return names
+
+
+def with_sale(store, for_sale):
+    """The upgrade tool's ships, on sale when the store's list ({name: price}) sells them on their own, and
+    a warbond on sale only then too. upgrade_to, what a store CCU can upgrade into, is the upgrade tool's to
+    say. A ship the list sells that the upgrade tool doesn't have (the PTV) is added at the list's price."""
+    keys = {" ".join(sorted(store_key(n))): price for n, price in for_sale.items()}
+    out = {k: dict(s, upgrade_to=s.get("upgrade_to", s["on_sale"]), on_sale=k in keys,
+                   on_sale_warbond=s["on_sale_warbond"] and k in keys) for k, s in store.items()}
+    for k, price in keys.items():
+        out.setdefault(k, {"price": price, "on_sale": True, "upgrade_to": False, "warbond": 0, "on_sale_warbond": False})
+    return out
 
 
 def store_sale(ship):
@@ -190,10 +231,10 @@ def load(force=False, progress=None, store_age=None):
         ready = []
     vs = with_flyable(vs, ready)
     pledge = _cached("fleet_pledge_usd.json", STATIC_MAX_AGE, _pledge_prices, force, progress, "UEX pledge prices")
-    try:    # Which ships are on sale changes often, so RSI's own store is asked every 6 hours (store3: SKUs read by
+    try:    # Which ships are on sale changes often, so RSI's own store is asked every 6 hours (store4: SKUs read by
         # title), every hour during IAE, when it changes each day
         age = store_age if store_age is not None else 3600 if iae.on() else PRICE_MAX_AGE
-        store = _cached("fleet_rsi_store3.json", age, _rsi_store, force, progress, "RSI pledge store")
+        store = _cached("fleet_rsi_store4.json", age, _rsi_store, force, progress, "RSI pledge store")
         pledge = with_store(pledge, vs, store)
     except Exception:   # RSI unreachable: fall back to UEX's (older) on-sale flags
         pass

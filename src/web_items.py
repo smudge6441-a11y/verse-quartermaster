@@ -66,10 +66,12 @@ class ShipsView(View):
             if words and not matches(words, f"{e['name']} {e['maker']} {e['role']} {e['size']} {e['stage']}"):
                 continue
             stage = e["note"] or e["stage"]
-            r = Row([e["name"] + ("  ★" if e["owned"] else ""), e["maker"], e["role"], e["size"],
+            maker = e["name"].split()[0] if e["name"] else e["maker"]     # MISC, not Musashi Industrial and...
+            r = Row([e["name"] + ("  ★" if e["owned"] else ""), maker, e["role"], e["size"],
                      f"{e['cargo']:,} SCU" if e["cargo"] else "", e["crew"],
                      money_usd(e["price"]) if e["price"] else "", "On sale" if e["on_sale"] else "", stage], id=i)
             r.key(4, e["cargo"]).key(6, e["price"]).key(7, int(e["on_sale"])).right(4, 6)
+            r.tooltip(1, e["maker"] if e["maker"] != maker else "")
             if e["owned"]:
                 r.color(0, GREEN).tooltip(0, "You own " + ("one" if e["owned"] == 1 else f"{e['owned']}"))
             if e["on_sale"]:

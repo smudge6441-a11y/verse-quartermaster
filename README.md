@@ -131,7 +131,9 @@ to see every shop that has it, with maker, role, cargo, crew, price and how old 
 
 *Concept ships* lists every ship that isn't flyable yet, from RSI's ship matrix and UEX: maker, focus, size,
 cargo, crew, pledge price, whether RSI sells it now, how far along it is ("Hull concept complete") and whether
-the PTU on your PC already has it (its own models and sounds, which LIVE doesn't: on its way).
+the PTU on your PC already has it (its own models and sounds, which LIVE doesn't: on its way). It also
+lists ships the game's own files name that nobody has announced yet (the Constellation Mk V Aquila and
+Taurus) and Wikelo's specials, which you can trade him for; NPC-only craft are left out.
 Pick one for its length, beam, height and mass, RSI's description and a link to its pledge page; ★ ones are
 in My fleet.
 

@@ -9,15 +9,23 @@ you own."""
 
 import html
 import json
+import os
 import re
+import unicodedata
 import urllib.request
 
 import fleet
 import gamefiles
 import gamelog
+import owned_blueprints
 from itemfinder import STATIC_MAX_AGE, _cached
 
 RSI = "https://robertsspaceindustries.com"
+# Named in the game's files but only ever flown by NPCs (or not ships at all): left out
+NPC_ONLY = ("vanduul", "bengal", "kingship", "pirate", "inmate", "advocacy", "command module", "mining bot",
+            "pdc monitor", "coming soon", "radar dish", "mining laser")
+# Special editions of ships UEX lists under another name ("2951 BIS", "CitizenCon 2948 Edition"): left out
+EDITION = re.compile(r"\b(?:bis|best in show|citizencon|edition)\b", re.I)
 # Matrix names that aren't in UEX's name for the same ship (as fleet.norm() makes them)
 MATRIX_NAMES = {"genesis": "Genesis Starliner"}
 STAGES = {"in-concept": "In concept", "in-production": "In production", "flight-ready": "Flight ready"}
@@ -56,7 +64,7 @@ def _num(v):
     return int(f) if f == int(f) else f
 
 
-def merge(vehicles, pledge, matrix, owned, test=None):
+def merge(vehicles, pledge, matrix, owned, test=None, named=None):
     """One list: each matrix concept with UEX's ship it matches (for price and role), then UEX's concepts
     the matrix doesn't list."""
     match = fleet.Matcher(vehicles)
@@ -71,9 +79,55 @@ def merge(vehicles, pledge, matrix, owned, test=None):
     for vid, v in vehicles.items():
         if v["concept"] and vid not in used:
             out.append(_entry(None, vid, v, pledge, owned))
-    for e in out:   # in a test build: the first channel with its files (PTU before EPTU)
+    out += unannounced(vehicles, named or {}, {fleet.norm(e["name"]) for e in out}, match)
+    for e in out:   # in a test build: the first channel with its files (PTU before EPTU), or only named there
         e["test"] = next((ch for ch, files in (test or {}).items() if gamefiles.in_build(e["name"], files)), "")
+        if not e["test"] and e.get("named") and "LIVE" not in e["named"]:
+            e["test"] = e["named"][0]
     return out
+
+
+def unannounced(vehicles, named, have, match):
+    """Ships the game's files name ({name: channels}) that UEX and the matrix don't: ones not announced
+    yet (Constellation Mk V Aquila) and Wikelo's specials, which you can trade him for. Special editions
+    of ships UEX lists, NPC-only craft and things that aren't ships are left out."""
+    makers = {v["name"].split()[0].lower() for v in vehicles.values() if v.get("name")}
+    uex = [_plain(v["name"]) for v in vehicles.values() if v.get("name")]
+    out = []
+    for name, chans in sorted(named.items()):
+        low, key = name.lower(), fleet.norm(name)
+        if name.split()[0].lower() not in makers or key in have:
+            continue
+        wikelo = "wikelo" in low
+        # A ship UEX lists (Gatac Hyūn), or the family name of ones it does ("Aegis Idris": Idris-M, Idris-P)
+        known = any(u.startswith(_plain(name)) for u in uex) or match(name)
+        if not wikelo and (known or EDITION.search(name) or any(w in low for w in NPC_ONLY)):
+            continue
+        have.add(key)
+        where = " and ".join(chans)
+        e = _entry(None, "", None, {}, {})
+        e.update(id="game:" + key, name=name, maker=name.split()[0], in_matrix=False, named=chans,
+                 stage="Wikelo special" if wikelo else "Not announced",
+                 note=("Wikelo trades it for items: see the Wikelo tab" if wikelo else
+                       f"Named in the game's files ({where}); RSI hasn't announced it and UEX doesn't list it"))
+        out.append(e)
+    return out
+
+
+def game_root():
+    """The folder with the game's LIVE, PTU... folders: where blueprints are read from (VQ_GAME_DIR,
+    Smart Citizen's note, the usual install), else the game log's drive search."""
+    dirs = owned_blueprints.game_dirs()
+    if dirs or os.environ.get("VQ_GAME_DIR"):
+        return os.path.dirname(dirs[0]) if dirs else None
+    log = gamelog.find_game_log({})
+    return log.parent.parent if log else None
+
+
+def _plain(s):
+    """A name to compare by: no accents (Hyūn), lower case, letters and digits only."""
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
 def _entry(s, vid, v, pledge, owned):
@@ -106,8 +160,9 @@ def load(force=False, progress=None):
         if s.get("vehicle"):
             owned[s["vehicle"]] = owned.get(s["vehicle"], 0) + 1
     try:
-        log = gamelog.find_game_log({})
-        test = gamefiles.new_in_test(log.parent.parent) if log else {}
+        root = game_root()
+        test = gamefiles.new_in_test(root) if root else {}
+        named = gamefiles.named(root) if root else {}
     except Exception:   # no game, or a Data.p4k that can't be read: no column to fill
-        test = {}
-    return merge(f["vehicles"], f["pledge"], matrix, owned, test)
+        test, named = {}, {}
+    return merge(f["vehicles"], f["pledge"], matrix, owned, test, named)

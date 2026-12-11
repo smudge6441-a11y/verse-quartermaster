@@ -81,7 +81,9 @@ class ShipsView(View):
                 r.tooltip(6, f"Warbond (new money): {money_usd(e['warbond'])}")
             if e.get("test"):
                 r.color(8, GREEN).tooltip(8, f"The {e['test']} build on your PC has its models and sounds; LIVE doesn't")
-            if not e["in_matrix"]:
+            if e.get("named"):
+                r.color(9, DIM).tooltip(9, "Only named in the game's files: " + e["note"])
+            elif not e["in_matrix"]:
                 r.color(9, DIM).tooltip(9, "Not in RSI's ship matrix: UEX lists it as a concept")
             rows.append(r)
         t = table(["Ship", "Maker", "Focus", "Size", "Cargo", "Crew", "Pledge", "Store", "Test build", "Stage"], rows,
@@ -116,7 +118,10 @@ class ShipsView(View):
         h += "</table>"
         if e["description"]:
             h += f"<p>{_esc(e['description'])}</p>"
-        if not e["in_matrix"]:
+        if e.get("named"):
+            h += ("<p class='dim'>Only its name is known, from the game's own files: RSI's ship matrix, "
+                  "its store and UEX don't list it.</p>")
+        elif not e["in_matrix"]:
             h += "<p class='dim'>RSI's ship matrix doesn't list it (UEX lists it as a concept), so there's less to show.</p>"
         if e["url"]:
             h += f"<p><a href='{_esc(e['url'])}' target='_blank' rel='noopener'>Its page on robertsspaceindustries.com</a></p>"

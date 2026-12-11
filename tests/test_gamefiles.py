@@ -17,13 +17,18 @@ def check(cond, what):
     print(("ok   " if cond else "FAIL ") + what)
 
 
-def p4k(path, names):
-    """A zip64 archive's file list as the game writes it: headers, names, a zip64 extra field."""
-    cd = b""
+def p4k(path, names, text=None):
+    """A zip64 archive's file list as the game writes it: headers, names, a zip64 extra field;
+    with text, the game's text file stored in it too."""
+    cd, body = b"", b"\x00" * 100
+    if text is not None:
+        n, data = gamefiles.TEXT.encode(), text.encode("utf-8-sig")
+        body = b"PK\x03\x04" + b"\x00" * 22 + struct.pack("<HH", len(n), 0) + n + data
+        cd += (b"PK\x01\x02" + b"\x00" * 16 + struct.pack("<IIHHH", len(data), len(data), len(n), 12, 0)
+               + b"\x00" * 8 + struct.pack("<I", 0xFFFFFFFF) + n + b"\x01\x00\x08\x00" + struct.pack("<Q", 0))
     for n in names:
         n = n.encode()
         cd += b"PK\x01\x02" + b"\x00" * 24 + struct.pack("<HHH", len(n), 12, 0) + b"\x00" * 12 + n + b"\x01\x00\x08\x00" + b"\xff" * 8
-    body = b"\x00" * 100
     off = len(body)
     end = b"PK\x06\x06" + struct.pack("<Q", 44) + b"\x00" * 28 + struct.pack("<QQ", len(cd), off)
     loc = b"PK\x06\x07" + b"\x00" * 4 + struct.pack("<Q", off + len(cd)) + b"\x00" * 4
@@ -54,4 +59,39 @@ with tempfile.TemporaryDirectory() as tmp:
     check(os.path.exists(root / "cache" / "gamefiles-ptu.json"), "each build's list saved")
     check(gamefiles.new_in_test(root)["PTU"] == new["PTU"], "and read back the same")
     check(gamefiles.new_in_test(root / "nowhere") == {}, "no game: nothing")
+
+TEXT = """; made up
+vehicle_NameRSI_Constellation_Mk5_Taurus=RSI Constellation Mk V Taurus
+vehicle_NameRSI_Constellation_Mk5_Taurus_short=Mk V Taurus
+vehicle_NameAEGS_Gladius=Aegis Gladius
+vehicle_NameAEGS_Idris=Aegis Idris
+vehicle_NameGAMA_Hyun=Gatac Hyun
+vehicle_NameMISC_Raptor,P=MISC RAPTOR
+vehicle_NameDRAK_Golem_Collector_Indust=Drake Golem Wikelo Work Special
+vehicle_NameCRUS_Starlifter_2951_BIS=Crusader C2 Hercules 2951 BIS
+vehicle_NameVNCL_Cleaver=Vanduul Cleaver
+vehicle_NameEA_GroundRadar=Radar Dish
+"""
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    gamefiles.CACHE = str(root / "cache")
+    p4k(root / "LIVE" / "Data.p4k", common, TEXT.replace("vehicle_NameMISC_Raptor,P=MISC RAPTOR\n", ""))
+    p4k(root / "PTU" / "Data.p4k", common, TEXT)
+    names = gamefiles.vehicle_names(root / "PTU" / "Data.p4k")
+    check(names.get("MISC_Raptor") == "MISC RAPTOR" and "RSI_Constellation_Mk5_Taurus_short" not in names,
+          f"the game's vehicle names, without short ones ({len(names)})")
+    got = gamefiles.named(root)
+    check(got["RSI Constellation Mk V Taurus"] == ["LIVE", "PTU"] and got["MISC RAPTOR"] == ["PTU"],
+          "which builds name each")
+
+    import concept  # noqa: E402
+    import fleet  # noqa: E402
+    vehicles = {str(i): {"name": n, "short": n.split(" ", 1)[1], "maker": n.split()[0], "concept": False}
+                for i, n in enumerate(["Aegis Gladius", "Aegis Idris-M", "Gatac Hyūn", "Crusader C2 Hercules",
+                                       "Drake Golem", "MISC Freelancer", "RSI Aurora", "Vanduul Scythe"])}
+    out = {e["name"]: e for e in concept.unannounced(vehicles, got, set(), fleet.Matcher(vehicles))}
+    check(set(out) == {"RSI Constellation Mk V Taurus", "MISC RAPTOR", "Drake Golem Wikelo Work Special"},
+          f"unannounced and Wikelo's; not known ships, families, editions, NPC craft ({sorted(out)})")
+    check(out["Drake Golem Wikelo Work Special"]["stage"] == "Wikelo special"
+          and out["MISC RAPTOR"]["stage"] == "Not announced", "stages")
 sys.exit(1 if fails else 0)

@@ -65,7 +65,7 @@ class ShipsView(View):
         for i, e in enumerate(self.concept.data or []):
             if words and not matches(words, f"{e['name']} {e['maker']} {e['role']} {e['size']} {e['stage']} {e.get('test', '')}"):
                 continue
-            stage = e["note"] or e["stage"]
+            stage = e["stage"] if e.get("named") else e["note"] or e["stage"]     # the note is the tooltip there
             maker = e["name"].split()[0] if e["name"] else e["maker"]     # MISC, not Musashi Industrial and...
             r = Row([e["name"] + ("  ★" if e["owned"] else ""), maker, e["role"], e["size"],
                      f"{e['cargo']:,} SCU" if e["cargo"] else "", e["crew"],
@@ -82,7 +82,7 @@ class ShipsView(View):
             if e.get("test"):
                 r.color(8, GREEN).tooltip(8, f"The {e['test']} build on your PC has its models and sounds; LIVE doesn't")
             if e.get("named"):
-                r.color(9, DIM).tooltip(9, "Only named in the game's files: " + e["note"])
+                r.color(9, DIM).tooltip(9, e["note"])
             elif not e["in_matrix"]:
                 r.color(9, DIM).tooltip(9, "Not in RSI's ship matrix: UEX lists it as a concept")
             rows.append(r)

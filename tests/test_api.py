@@ -178,6 +178,19 @@ for by in ("shop", "ship"):
     check(len(rows(r["tables"]["buy"])) > 0 and len(rows(r["tables"]["rent"])) > 0, f"ship sales by {by}: {r['labels']}")
 r = call("ships", "fill", **dict(C["ships"], by="shop", system="Stanton", search="gladius", _changed="system"))
 check(len(rows(r["tables"]["buy"])) == 1 and r["controls"]["system"]["value"] == "Stanton", "ship sales: search and system")
+r = call("ships", "fill", **dict(C["ships"], by="shop", system="", search="", page="concept", _changed="page"))
+cs = {x["c"][0]: x for x in rows(r["tables"]["concept"])}
+check(set(cs) == {"Aegis Odin", "MISC Starfarer Mk II"}, f"concept ships: UEX's and the matrix's {sorted(cs)}")
+check(cs["Aegis Odin"]["c"][6] == "$950" and cs["Aegis Odin"]["c"][7] == "" and cs["Aegis Odin"]["c"][8] == "Hull concept complete",
+      f"concept ship: pledge, not on sale, stage {cs['Aegis Odin']['c']}")
+check(r["labels"]["concept"] == "Concept ships (2)" and "Concept ships: 2" in r["text"]["status"], "concept ships: label and status")
+r = call("ships", "pick", table="concept", id=cs["Aegis Odin"]["id"])
+h = r["html"]["concept"]
+check("120 × 60 × 20 m" in h and "4–9" in h and "The Odin, a test ship." in h and "robertsspaceindustries.com/pledge/ships/odin" in h,
+      "concept ship details: size, crew, description, RSI page")
+r = call("ships", "fill", **dict(C["ships"], by="shop", system="", search="starfarer", page="concept", _changed="search"))
+check([x["c"][0] for x in rows(r["tables"]["concept"])] == ["MISC Starfarer Mk II"], "concept ships: search")
+r = call("ships", "fill", **dict(C["ships"], by="shop", system="", search="", page="buy", _changed="page"))
 
 # ---------------------------------------------------------------- ship loadout
 r = call("loadout", "fill", **dict(C["loadout"], _changed=""))

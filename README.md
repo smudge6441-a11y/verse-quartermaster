@@ -129,6 +129,11 @@ plan is a guide: check the pledge store before you buy.
 Every ship you can buy (*For sale*) or rent (*Rentals*, per day) in game, grouped by shop, or by ship
 to see every shop that has it, with maker, role, cargo, crew, price and how old the price is.
 
+*Concept ships* lists every ship that isn't flyable yet, from RSI's ship matrix and UEX: maker, focus, size,
+cargo, crew, pledge price, whether RSI sells it now and how far along it is ("Hull concept complete").
+Pick one for its length, beam, height and mass, RSI's description and a link to its pledge page; ★ ones are
+in My fleet.
+
 ### Ship loadout
 A loadout calculator, like [Erkul's](https://www.erkul.games/live/calculator) but in the app. Pick a ship
 (★ ones are in My fleet) and its hardpoints show grouped as pilot weapons, turrets, missiles, shields,

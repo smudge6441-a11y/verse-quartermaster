@@ -270,14 +270,18 @@ def _page(rows, url, size=200):
 
 
 # RSI's Ship Matrix (the fleet's flight-ready check)
-MATRIX = [("Hammerhead", "Aegis Dynamics", "flight-ready"), ("Polaris", "Roberts Space Industries", "flight-ready")]
+MATRIX = [("Hammerhead", "Aegis Dynamics", "flight-ready"), ("Polaris", "Roberts Space Industries", "flight-ready"),
+          ("Odin", "Aegis Dynamics", "in-concept"), ("Starfarer Mk II", "MISC", "in-concept")]
 
 
 def rsi(u, path, req):
     if path.endswith("/ship-matrix/index"):
         return {"data": [{"name": n, "manufacturer": {"name": mk, "code": mk[:4].upper()}, "production_status": st,
-                          "production_note": "None", "type": "combat", "focus": "Gunship", "size": "large",
-                          "url": f"/pledge/ships/{n.lower()}"} for n, mk, st in MATRIX]}
+                          "production_note": "Hull concept complete" if st == "in-concept" else "None", "type": "combat",
+                          "focus": "Gunship", "size": "large", "url": f"/pledge/ships/{n.lower()}",
+                          "description": f"The {n}, a test ship.", "length": "120", "beam": "60", "height": "20",
+                          "mass": "250000", "min_crew": "4", "max_crew": "9", "cargocapacity": "300",
+                          "time_modified.unfiltered": "2026-11-01 10:00:00"} for n, mk, st in MATRIX]}
     raise ValueError(f"fake RSI has no {path}")
 
 

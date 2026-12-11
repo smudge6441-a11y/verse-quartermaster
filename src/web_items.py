@@ -4,6 +4,7 @@ itemfinder.ItemFinderTab and crafting.CraftingTab)."""
 import threading
 import time
 
+import concept
 import crafting
 import fabricator_scan
 import itemfinder
@@ -21,19 +22,21 @@ class ShipsView(View):
     def __init__(self, cfg):
         super().__init__(cfg)
         self.job = Job("ships", ships.load)
-        self.jobs = [self.job]
+        self.concept = Job("concept", concept.load)
+        self.jobs = [self.job, self.concept]
+        self.picked = ""
 
     def controls(self):
         c = self.cfg
         return {"search": {"value": c.get("ships_search", "")},
                 "by": options([("shop", "Shop"), ("ship", "Ship")], c.get("ships_by", "shop")),
-                "page": {"value": ["buy", "rent"][c.get("ships_tab", 0) if c.get("ships_tab", 0) in (0, 1) else 0]}}
+                "page": {"value": ["buy", "rent", "concept"][c.get("ships_tab", 0) if c.get("ships_tab", 0) in (0, 1, 2) else 0]}}
 
     def do_fill(self, p):
         d = self.job.data
         if p:
             self.cfg.update(ships_search=p.get("search", ""), ships_by=p.get("by") or "shop",
-                            ships_tab=1 if p.get("page") == "rent" else 0)
+                            ships_tab={"rent": 1, "concept": 2}.get(p.get("page"), 0))
             if "system" in p:
                 self.cfg["ships_system"] = p.get("system") or ""
             self.save()
@@ -44,13 +47,83 @@ class ShipsView(View):
         system = system if system in systems else ""
         words = self.cfg.get("ships_search", "").strip().lower().split()
         by = self.cfg.get("ships_by", "shop")
+        tc, nc, ncs = self.concept_table(words)
         tb, nb, gb = self.list(d["buy"], "buy", words, system, by)
         tr, nr, gr = self.list(d["rent"], "rent", words, system, by)
         unit = "shops" if by == "shop" else "ships"
         return {"controls": {"system": options([("", "Any system")] + [(s, s) for s in systems], system)},
-                "tables": {"buy": tb, "rent": tr}, "labels": {"buy": f"For sale ({nb})", "rent": f"Rentals ({nr})"},
-                "text": {"status": f"For sale: {nb} listings in {gb} {unit}  ·  Rentals: {nr} listings in {gr} {unit}  ·  "
+                "tables": {"buy": tb, "rent": tr, "concept": tc},
+                "labels": {"buy": f"For sale ({nb})", "rent": f"Rentals ({nr})", "concept": f"Concept ships ({nc})"},
+                "html": {"concept": self.concept_detail()},
+                "text": {"status": f"Concept ships: {nc}, {ncs} on sale now  ·  stage and details from RSI's ship matrix, "
+                                   "pledge prices from UEX and RSI's store" if self.cfg.get("ships_tab") == 2 else
+                                   f"For sale: {nb} listings in {gb} {unit}  ·  Rentals: {nr} listings in {gr} {unit}  ·  "
                                    "prices from UEX (player-reported, so check the age)"}}
+
+    def concept_table(self, words):
+        rows = []
+        for i, e in enumerate(self.concept.data or []):
+            if words and not matches(words, f"{e['name']} {e['maker']} {e['role']} {e['size']} {e['stage']}"):
+                continue
+            stage = e["note"] or e["stage"]
+            r = Row([e["name"] + ("  ★" if e["owned"] else ""), e["maker"], e["role"], e["size"],
+                     f"{e['cargo']:,} SCU" if e["cargo"] else "", e["crew"],
+                     money_usd(e["price"]) if e["price"] else "", "On sale" if e["on_sale"] else "", stage], id=i)
+            r.key(4, e["cargo"]).key(6, e["price"]).key(7, int(e["on_sale"])).right(4, 6)
+            if e["owned"]:
+                r.color(0, GREEN).tooltip(0, "You own " + ("one" if e["owned"] == 1 else f"{e['owned']}"))
+            if e["on_sale"]:
+                r.color(6, GREEN).color(7, GREEN)
+            if e["warbond"] and e["warbond"] != e["price"]:
+                r.tooltip(6, f"Warbond (new money): {money_usd(e['warbond'])}")
+            if not e["in_matrix"]:
+                r.color(8, DIM).tooltip(8, "Not in RSI's ship matrix: UEX lists it as a concept")
+            rows.append(r)
+        t = table(["Ship", "Maker", "Focus", "Size", "Cargo", "Crew", "Pledge", "Store", "Stage"], rows,
+                  sort=(0, "asc"), stretch=8, empty="No concept ships match.",
+                  tips={6: "Price of the standalone ship in RSI's pledge store, in US dollars",
+                        7: "On sale in RSI's pledge store now",
+                        8: "How far along it is, from RSI's ship matrix"})
+        return t, len(rows), sum(1 for e in (self.concept.data or []) if e["on_sale"])
+
+    def concept_detail(self):
+        e = next((x for x in self.concept.data or [] if x["id"] == self.picked), None)
+        if not e:
+            n = len(self.concept.data or [])
+            return ("<span class='dim'>Pick a ship to see what's known about it.</span>" if n else
+                    "<span class='dim'>Loading concept ships…</span>")
+        dims = " × ".join(f"{x:g}" for x in (e["length"], e["beam"], e["height"]) if x)
+        facts = [("Maker", e["maker"]), ("Focus", e["role"]), ("Size", e["size"]),
+                 ("Length × beam × height", dims + " m" if dims else ""),
+                 ("Mass", f"{e['mass']:,} kg" if e["mass"] else ""),
+                 ("Crew", e["crew"]), ("Cargo", f"{e['cargo']:,} SCU" if e["cargo"] else ""),
+                 ("SCM speed", f"{e['scm']:g} m/s" if e["scm"] else ""),
+                 ("Stage", e["stage"] + (f": {e['note']}" if e["note"] else "")),
+                 ("Matrix updated", e["updated"]),
+                 ("Pledge", (money_usd(e["price"]) + (", on sale now" if e["on_sale"] else ", not on sale now")
+                             + (f" (warbond {money_usd(e['warbond'])})" if e["warbond"] and e["warbond"] != e["price"] else ""))
+                  if e["price"] else ""),
+                 ("In your fleet", ("Yes" if e["owned"] == 1 else f"{e['owned']}") if e["owned"] else "")]
+        h = f"<span class='big'><b>{_esc(e['name'])}</b></span><br><table>"
+        h += "".join(f"<tr><td class='dim'>{k}</td><td>{_esc(str(v))}</td></tr>" for k, v in facts if v)
+        h += "</table>"
+        if e["description"]:
+            h += f"<p>{_esc(e['description'])}</p>"
+        if not e["in_matrix"]:
+            h += "<p class='dim'>RSI's ship matrix doesn't list it (UEX lists it as a concept), so there's less to show.</p>"
+        if e["url"]:
+            h += f"<p><a href='{_esc(e['url'])}' target='_blank' rel='noopener'>Its page on robertsspaceindustries.com</a></p>"
+        return h
+
+    def do_pick(self, p):
+        if p.get("table") != "concept":
+            return {}
+        try:
+            e = (self.concept.data or [])[int(p.get("id"))]
+        except (TypeError, ValueError, IndexError):
+            return {}
+        self.picked = e["id"]
+        return {"html": {"concept": self.concept_detail()}}
 
     def list(self, rows, kind, words, system, by):
         groups = {}
@@ -97,7 +170,12 @@ class ShipsView(View):
 
     def do_refresh(self, p):
         self.job.start(True)
+        self.concept.start(True)
         return {}
+
+
+def money_usd(v):
+    return f"${v:,.0f}" if v == int(v) else f"${v:,.2f}"
 
 
 class FinderView(View):

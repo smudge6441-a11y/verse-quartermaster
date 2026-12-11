@@ -1,7 +1,8 @@
 """Concept ships, for Ship sales' Concept page: every ship RSI or UEX calls a concept, with what's
 known about it.
 
-Data: RSI's ship matrix (public, no sign-in): how far along each one is ("Hull concept complete"), its
+Data: your game's test builds (gamefiles: a concept with files of its own in the PTU that LIVE doesn't
+have is on its way). RSI's ship matrix (public, no sign-in): how far along each one is ("Hull concept complete"), its
 description, focus, size, mass, crew and cargo, and its pledge page. UEX (via fleet.load): concepts the
 matrix doesn't list (modules, vehicles), the pledge price and whether RSI sells it now. fleet.json: which
 you own."""
@@ -12,6 +13,8 @@ import re
 import urllib.request
 
 import fleet
+import gamefiles
+import gamelog
 from itemfinder import STATIC_MAX_AGE, _cached
 
 RSI = "https://robertsspaceindustries.com"
@@ -53,7 +56,7 @@ def _num(v):
     return int(f) if f == int(f) else f
 
 
-def merge(vehicles, pledge, matrix, owned):
+def merge(vehicles, pledge, matrix, owned, test=None):
     """One list: each matrix concept with UEX's ship it matches (for price and role), then UEX's concepts
     the matrix doesn't list."""
     match = fleet.Matcher(vehicles)
@@ -68,6 +71,8 @@ def merge(vehicles, pledge, matrix, owned):
     for vid, v in vehicles.items():
         if v["concept"] and vid not in used:
             out.append(_entry(None, vid, v, pledge, owned))
+    for e in out:   # in a test build: the first channel with its files (PTU before EPTU)
+        e["test"] = next((ch for ch, files in (test or {}).items() if gamefiles.in_build(e["name"], files)), "")
     return out
 
 
@@ -100,4 +105,9 @@ def load(force=False, progress=None):
     for s in fleet.load_fleet()[0]:
         if s.get("vehicle"):
             owned[s["vehicle"]] = owned.get(s["vehicle"], 0) + 1
-    return merge(f["vehicles"], f["pledge"], matrix, owned)
+    try:
+        log = gamelog.find_game_log({})
+        test = gamefiles.new_in_test(log.parent.parent) if log else {}
+    except Exception:   # no game, or a Data.p4k that can't be read: no column to fill
+        test = {}
+    return merge(f["vehicles"], f["pledge"], matrix, owned, test)

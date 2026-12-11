@@ -63,13 +63,14 @@ class ShipsView(View):
     def concept_table(self, words):
         rows = []
         for i, e in enumerate(self.concept.data or []):
-            if words and not matches(words, f"{e['name']} {e['maker']} {e['role']} {e['size']} {e['stage']}"):
+            if words and not matches(words, f"{e['name']} {e['maker']} {e['role']} {e['size']} {e['stage']} {e.get('test', '')}"):
                 continue
             stage = e["note"] or e["stage"]
             maker = e["name"].split()[0] if e["name"] else e["maker"]     # MISC, not Musashi Industrial and...
             r = Row([e["name"] + ("  ★" if e["owned"] else ""), maker, e["role"], e["size"],
                      f"{e['cargo']:,} SCU" if e["cargo"] else "", e["crew"],
-                     money_usd(e["price"]) if e["price"] else "", "On sale" if e["on_sale"] else "", stage], id=i)
+                     money_usd(e["price"]) if e["price"] else "", "On sale" if e["on_sale"] else "",
+                     "In " + e["test"] if e.get("test") else "", stage], id=i)
             r.key(4, e["cargo"]).key(6, e["price"]).key(7, int(e["on_sale"])).right(4, 6)
             r.tooltip(1, e["maker"] if e["maker"] != maker else "")
             if e["owned"]:
@@ -78,14 +79,17 @@ class ShipsView(View):
                 r.color(6, GREEN).color(7, GREEN)
             if e["warbond"] and e["warbond"] != e["price"]:
                 r.tooltip(6, f"Warbond (new money): {money_usd(e['warbond'])}")
+            if e.get("test"):
+                r.color(8, GREEN).tooltip(8, f"The {e['test']} build on your PC has its models and sounds; LIVE doesn't")
             if not e["in_matrix"]:
-                r.color(8, DIM).tooltip(8, "Not in RSI's ship matrix: UEX lists it as a concept")
+                r.color(9, DIM).tooltip(9, "Not in RSI's ship matrix: UEX lists it as a concept")
             rows.append(r)
-        t = table(["Ship", "Maker", "Focus", "Size", "Cargo", "Crew", "Pledge", "Store", "Stage"], rows,
-                  sort=(0, "asc"), stretch=8, empty="No concept ships match.",
+        t = table(["Ship", "Maker", "Focus", "Size", "Cargo", "Crew", "Pledge", "Store", "Test build", "Stage"], rows,
+                  sort=(0, "asc"), stretch=9, empty="No concept ships match.",
                   tips={6: "Price of the standalone ship in RSI's pledge store, in US dollars",
                         7: "On sale in RSI's pledge store now",
-                        8: "How far along it is, from RSI's ship matrix"})
+                        8: "In a test build of the game on your PC (PTU, EPTU) and not in LIVE: on its way",
+                        9: "How far along it is, from RSI's ship matrix"})
         return t, len(rows), sum(1 for e in (self.concept.data or []) if e["on_sale"])
 
     def concept_detail(self):
@@ -101,6 +105,7 @@ class ShipsView(View):
                  ("Crew", e["crew"]), ("Cargo", f"{e['cargo']:,} SCU" if e["cargo"] else ""),
                  ("SCM speed", f"{e['scm']:g} m/s" if e["scm"] else ""),
                  ("Stage", e["stage"] + (f": {e['note']}" if e["note"] else "")),
+                 ("Test build", f"In the {e['test']} on your PC, not in LIVE yet" if e.get("test") else ""),
                  ("Matrix updated", e["updated"]),
                  ("Pledge", (money_usd(e["price"]) + (", on sale now" if e["on_sale"] else ", not on sale now")
                              + (f" (warbond {money_usd(e['warbond'])})" if e["warbond"] and e["warbond"] != e["price"] else ""))

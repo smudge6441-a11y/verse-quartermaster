@@ -181,7 +181,7 @@ check(len(rows(r["tables"]["buy"])) == 1 and r["controls"]["system"]["value"] ==
 r = call("ships", "fill", **dict(C["ships"], by="shop", system="", search="", page="concept", _changed="page"))
 cs = {x["c"][0]: x for x in rows(r["tables"]["concept"])}
 check(set(cs) == {"Aegis Odin", "MISC Starfarer Mk II"}, f"concept ships: UEX's and the matrix's {sorted(cs)}")
-check(cs["Aegis Odin"]["c"][6] == "$950" and cs["Aegis Odin"]["c"][7] == "" and cs["Aegis Odin"]["c"][8] == "Hull concept complete",
+check(cs["Aegis Odin"]["c"][6] == "$950" and cs["Aegis Odin"]["c"][7] == "" and cs["Aegis Odin"]["c"][9] == "Hull concept complete" and cs["Aegis Odin"]["c"][8] == "",
       f"concept ship: pledge, not on sale, stage {cs['Aegis Odin']['c']}")
 check(r["labels"]["concept"] == "Concept ships (2)" and "Concept ships: 2" in r["text"]["status"], "concept ships: label and status")
 r = call("ships", "pick", table="concept", id=cs["Aegis Odin"]["id"])

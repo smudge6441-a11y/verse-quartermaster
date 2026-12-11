@@ -3,7 +3,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
-from fleet import store_sale  # noqa: E402
+from fleet import store_sale, with_sale  # noqa: E402
 
 
 def ship(msrp, *skus):
@@ -37,4 +37,16 @@ for name, i, want in (("Reclaimer: a store CCU can upgrade into it", 4, True), (
     ok = store_sale(CASES[i][1])["upgrade_to"] is want
     fails += not ok
     print(("ok   " if ok else "FAIL ") + name)
+# with_sale: the store's ship list (sold on their own, 11 Dec 2026) decides what's on sale
+store = {"merchantman": dict(store_sale(ship(650, ("Standard Edition", 650, True), ("Warbond Edition", 600, True)))),
+         "black cutlass": dict(store_sale(ship(110, ("Standard Edition", 110, True), ("Warbond Edition", 95, True)))),
+         "atls": dict(store_sale(ship(40)))}
+got = with_sale(store, {"Cutlass Black": 110.0, "ATLS": 40.0, "PTV": 15.0})
+for name, cond in (("Merchantman: CCU into it, not sold on its own", got["merchantman"]["upgrade_to"] and not got["merchantman"]["on_sale"]),
+                   ("Merchantman: its warbond isn't on sale either", not got["merchantman"]["on_sale_warbond"]),
+                   ("Cutlass Black: on sale, warbond too", got["black cutlass"]["on_sale"] and got["black cutlass"]["on_sale_warbond"]),
+                   ("ATLS: on sale with no upgrade SKU", got["atls"]["on_sale"] and not got["atls"]["upgrade_to"]),
+                   ("PTV: added from the list at its price", got.get("ptv", {}).get("on_sale") and got["ptv"]["price"] == 15.0)):
+    fails += not cond
+    print(("ok   " if cond else "FAIL ") + name)
 sys.exit(1 if fails else 0)

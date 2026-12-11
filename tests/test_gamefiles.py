@@ -68,6 +68,7 @@ vehicle_NameAEGS_Idris=Aegis Idris
 vehicle_NameGAMA_Hyun=Gatac Hyun
 vehicle_NameMISC_Raptor,P=MISC RAPTOR
 vehicle_NameDRAK_Golem_Collector_Indust=Drake Golem Wikelo Work Special
+vehicle_NameDRAK_Pitbull_Collector_Stealth,P=Drake Pitbull Wikelo Sneak Special
 vehicle_NameCRUS_Starlifter_2951_BIS=Crusader C2 Hercules 2951 BIS
 vehicle_NameVNCL_Cleaver=Vanduul Cleaver
 vehicle_NameEA_GroundRadar=Radar Dish
@@ -75,7 +76,7 @@ vehicle_NameEA_GroundRadar=Radar Dish
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     gamefiles.CACHE = str(root / "cache")
-    p4k(root / "LIVE" / "Data.p4k", common, TEXT.replace("vehicle_NameMISC_Raptor,P=MISC RAPTOR\n", ""))
+    p4k(root / "LIVE" / "Data.p4k", common, TEXT.replace("vehicle_NameMISC_Raptor,P=MISC RAPTOR\n", "").replace("vehicle_NameDRAK_Pitbull_Collector_Stealth,P=Drake Pitbull Wikelo Sneak Special\n", ""))
     p4k(root / "PTU" / "Data.p4k", common, TEXT)
     names = gamefiles.vehicle_names(root / "PTU" / "Data.p4k")
     check(names.get("MISC_Raptor") == "MISC RAPTOR" and "RSI_Constellation_Mk5_Taurus_short" not in names,
@@ -90,8 +91,8 @@ with tempfile.TemporaryDirectory() as tmp:
                 for i, n in enumerate(["Aegis Gladius", "Aegis Idris-M", "Gatac Hyūn", "Crusader C2 Hercules",
                                        "Drake Golem", "MISC Freelancer", "RSI Aurora", "Vanduul Scythe"])}
     out = {e["name"]: e for e in concept.unannounced(vehicles, got, set(), fleet.Matcher(vehicles))}
-    check(set(out) == {"RSI Constellation Mk V Taurus", "MISC RAPTOR", "Drake Golem Wikelo Work Special"},
-          f"unannounced and Wikelo's; not known ships, families, editions, NPC craft ({sorted(out)})")
-    check(out["Drake Golem Wikelo Work Special"]["stage"] == "Wikelo special"
+    check(set(out) == {"RSI Constellation Mk V Taurus", "MISC RAPTOR", "Drake Pitbull Wikelo Sneak Special"},
+          f"unannounced, and Wikelo's PTU-only ones; not his LIVE ones, known ships, editions, NPC craft ({sorted(out)})")
+    check(out["Drake Pitbull Wikelo Sneak Special"]["stage"] == "Wikelo special"
           and out["MISC RAPTOR"]["stage"] == "Not announced", "stages")
 sys.exit(1 if fails else 0)

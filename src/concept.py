@@ -89,7 +89,8 @@ def merge(vehicles, pledge, matrix, owned, test=None, named=None):
 
 def unannounced(vehicles, named, have, match):
     """Ships the game's files name ({name: channels}) that UEX and the matrix don't: ones not announced
-    yet (Constellation Mk V Aquila) and Wikelo's specials, which you can trade him for. Special editions
+    yet (Constellation Mk V Aquila) and Wikelo's specials still only in a test build (in LIVE, he
+    trades them now, so they're no concept). Special editions
     of ships UEX lists, NPC-only craft and things that aren't ships are left out."""
     makers = {v["name"].split()[0].lower() for v in vehicles.values() if v.get("name")}
     uex = [_plain(v["name"]) for v in vehicles.values() if v.get("name")]
@@ -99,6 +100,8 @@ def unannounced(vehicles, named, have, match):
         if name.split()[0].lower() not in makers or key in have:
             continue
         wikelo = "wikelo" in low
+        if wikelo and "LIVE" in chans:     # Wikelo trades it now: not a concept any more
+            continue
         # A ship UEX lists (Gatac Hyūn), or the family name of ones it does ("Aegis Idris": Idris-M, Idris-P)
         known = any(u.startswith(_plain(name)) for u in uex) or match(name)
         if not wikelo and (known or EDITION.search(name) or any(w in low for w in NPC_ONLY)):

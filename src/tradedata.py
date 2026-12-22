@@ -135,6 +135,7 @@ def _uex_prices():
              # SCU you can buy there, and SCU the terminal will take (0 = not reported)
              "stock": r.get("scu_buy") or 0, "demand": r.get("scu_sell") or 0,
              "level": r.get("status_buy") or 0,       # how full its stock is, 1-7 (stock.LEVELS)
+             "sell_level": r.get("status_sell") or 0,  # the same for what it buys: a full shop takes no more
              "updated": r.get("date_modified") or 0, "source": "UEX"}
             for r in _get(f"{UEX}/commodities_prices_all")["data"]]
 
@@ -212,7 +213,7 @@ class Data:
         say("Downloading UEX ships")
         self.ships = _cached("ships.json", STATIC_MAX_AGE, _ships, force)
         say("Downloading UEX prices")
-        uex = _cached("uex_prices2.json", PRICE_MAX_AGE, _uex_prices, force)
+        uex = _cached("uex_prices3.json", PRICE_MAX_AGE, _uex_prices, force)
         sctt = []
         if use_sctt:
             try:
@@ -255,12 +256,12 @@ class Data:
             # Compare with the UEX report, not an SCTT report for the other side laid on earlier
             if s["updated"] <= r.setdefault("uex_updated", r["updated"]):
                 continue
+            full = s.get("saturation")
+            level = min(7, int(full * 7) + 1) if isinstance(full, (int, float)) else 0
             if s["action"] == "SELLS":           # shop sells to you
-                full = s.get("saturation")
-                r.update(buy=s["price"], stock=s["quantity"],
-                         level=min(7, int(full * 7) + 1) if isinstance(full, (int, float)) else 0)
+                r.update(buy=s["price"], stock=s["quantity"], level=level)
             else:                                # shop buys from you
-                r.update(sell=s["price"], demand=s["quantity"])
+                r.update(sell=s["price"], demand=s["quantity"], sell_level=level)
             r.update(updated=max(r["updated"], s["updated"]), source="SC Trade Tools")
             used += 1
         self.sctt_used = used

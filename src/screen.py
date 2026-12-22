@@ -25,6 +25,7 @@ import time
 import zlib
 
 import cargo_run
+import fleet
 import flight
 import game_live
 import guns
@@ -41,6 +42,7 @@ SCAN_PAGES = ("MINING", "SALVAGE")   # pages that keep the scan reader on and pr
 GAME_DIR = os.path.expanduser("~/.local/share/sc-planner/game")
 GAME_STATS = os.path.join(GAME_DIR, "stats.json")
 GAME_SCANS = os.path.join(GAME_DIR, "scans.json")
+FLEET_SHIPS = os.path.join(os.path.expanduser("~/.cache/sc-planner"), fleet.VEHICLES)       # UEX's ships, as My fleet downloads them
 SCAN_REQUEST = os.path.join(GAME_DIR, "scan-request")   # touched while MINING or SALVAGE is open
 RUNTIME = os.environ.get("XDG_RUNTIME_DIR") or os.path.expanduser("~")
 CMD_FILE = os.path.join(RUNTIME, "sc_datascreen_page.txt")   # the Stream Deck's page keys write here
@@ -180,6 +182,7 @@ class Screen:
         self.snap = None
         self.ships = None
         self.prices = oreprices.OrePrices()
+        self._own = None, ""        # own_name's last answer
         self.jump = None            # the quantum jump from the telemetry: {dest, start (m), state, time}, kept once it's over
         self.jumps = 0
         self.gear = None            # the landing gear at the last look
@@ -369,6 +372,17 @@ class Screen:
         if sh:
             return self.ships.find(sh["class"] or sh["name"])
         return self.ships.find(self.state.ship_class, self.state.ship)
+
+    def own_name(self, cls):
+        """The name you gave this ship in My fleet, or ""."""
+        try:
+            stamp = os.path.getmtime(fleet.FLEET), os.path.getmtime(FLEET_SHIPS)
+        except OSError:
+            return ""
+        if (cls, stamp) != self._own[0]:
+            vehicles = (self.read_json(FLEET_SHIPS) or {}).get("data") or {}
+            self._own = (cls, stamp), game_live.own_name(cls, fleet.load_fleet(), vehicles)
+        return self._own[1]
 
     def theme(self):
         """(main, trim) colours: always Aegis, whatever ship you're in."""
@@ -714,9 +728,10 @@ class Screen:
             name, _ = sclog.pretty_class(sh["class"] or sh["name"])
             maker, _, model = name.partition(" ")
             spec = ""
-        title = (model or maker).upper()
-        self.t(cx, Y + 360, title, "l", TEXT, anchor="center", width=450)
-        self.t(cx, Y + 384, (sh["maker"] or maker).upper() + (f" · {spec.upper()}" if spec else ""), "xsb", MK,
+        mine = self.own_name(sh["class"] or sh["name"])
+        under = f"{maker} {model}" if mine else (sh["maker"] or maker)
+        self.t(cx, Y + 360, (mine or model or maker).upper(), "l", TEXT, anchor="center", width=450)
+        self.t(cx, Y + 384, under.upper() + (f" · {spec.upper()}" if spec else ""), "xsb", MK,
                anchor="center", width=450)
         off = sh["shields"] is None or sh["shields_off"]
         for x, lab, frac, none in ((284, "SHIELDS", None if off else sh["shield_level"], "OFF" if sh["shields_off"] else "NO DATA"),
@@ -1440,21 +1455,23 @@ class Screen:
         self.stat(840, Y + 42, "AVG CLAIM TIME", f"{sum(took) / len(took):.0f} min" if took else "--")
         self.t(700, Y + 124, f"SHIP: {ship.upper() or 'ON FOOT'}", "xsb", GOLD if salv_ship else DIM, width=300)
 
-        prices, age, _ = self.prices.get(fresh=True)
+        age, system = self.prices.get(fresh=True)[1], self.where()[1]
         Y1 = Y + 170
         self.panel(10, Y1, 400, 188, "SELL PRICES", accent=GOLD,
-                   right="UPDATING" if self.prices.updating else ("NO PRICES" if age is None else
-                         f"{age // 86400:.0f} DAYS OLD" if age > 86400 else f"{max(age // 60, 1):.0f} MIN OLD" if age < 3600
-                         else f"{age // 3600:.0f} H OLD"), right_col=AMBER if age is None or age > 86400 else DIM)
+                   right="UPDATING" if self.prices.updating else "NO PRICES" if age is None else (system or "ANYWHERE").upper(),
+                   right_col=AMBER if age is None else DIM)
         for i, (short, name, what) in enumerate(self.SALVAGE_GOODS):
             y0 = Y1 + 40 + i * 70
-            val, where = prices.get(name.lower(), (0, None))
+            val, where, when, source = self.prices.best_now(name, system) or (0, None, 0, "")
+            old = (time.time() - when) / 3600           # since it was reported, not since we downloaded it
             self.rect(22, y0, 398, y0 + 64, PANEL2, EDGE)
             self.rect(22, y0, 26, y0 + 64, GOLD)
             self.t(36, y0 + 6, short, "l", TEXT)
             self.t(36, y0 + 42, what, "xxs", DIM)
             self.t(388, y0 + 8, f"{val:,.0f}/SCU" if val else "no price", "mb", GOLD if val else DIM, anchor="ne")
-            self.t(388, y0 + 38, f"best at {where}" if where else "", "xs", DIM, anchor="ne", width=230)
+            ago = f"{old / 24:.0f} days ago" if old >= 48 else f"{old:.0f} h ago" if old >= 1 else "just now"
+            self.t(388, y0 + 38, f"{where} · {'you, ' if source == 'You' else ''}{ago}" if where else "", "xs",
+                   AMBER if old > 24 else DIM, anchor="ne", width=250)
 
         self.panel(418, Y1, 596, 188, "YOUR SHIP", accent=MK,
                    right=(salv_ship or "NOT A SALVAGE SHIP").upper() if sh else "BOARD A SHIP",

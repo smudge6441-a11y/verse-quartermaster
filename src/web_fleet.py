@@ -211,13 +211,18 @@ class FleetView(View):
         new = [dict(r, vehicle=match(f"{r['maker']} {r['name']}", r["slug"]) or match(r["name"]),
                     source=r.get("source") or "Pledge",
                     imported=True) for r in export["ships"]]
-        ids = {}                    # a ship that was in the last import keeps its id
+        # a ship that was in the last import keeps its id and the name you gave it. Editing a ship puts UEX's name for the
+        # model on it, so it's known by its UEX ship where it has one
+        key = lambda e: (e.get("pledge_id"), e.get("vehicle") or e["name"])     # noqa: E731
+        had = {}
         for e in self.ships:
             if e.get("imported") and not e.get("included_with"):
-                ids.setdefault((e.get("pledge_id"), e["name"]), []).append(e["id"])
+                had.setdefault(key(e), []).append(e)
         for e in new:
-            if ids.get((e.get("pledge_id"), e["name"])):
-                e["id"] = ids[(e.get("pledge_id"), e["name"])].pop(0)
+            if had.get(key(e)):
+                old = next((o for o in had[key(e)] if o["name"] == e["name"]), had[key(e)][0])
+                had[key(e)].remove(old)
+                e["id"], e["nickname"] = old["id"], e.get("nickname") or old.get("nickname", "")
         kept = {e["id"] for e in new if e.get("id")}
         # what those ships come with stays too, until find_included goes through it again
         self.ships = new + [e for e in self.ships if not e.get("imported") or e.get("included_id") in kept]

@@ -998,7 +998,7 @@ class CargoPrices:
     def _fetch(self):
         try:
             import tradedata
-            prices = tradedata._cached("uex_prices2.json", tradedata.PRICE_MAX_AGE, tradedata._uex_prices)
+            prices = tradedata._cached("uex_prices3.json", tradedata.PRICE_MAX_AGE, tradedata._uex_prices)
             terms = tradedata._cached("terminals.json", tradedata.STATIC_MAX_AGE, tradedata._terminals)
             comms = tradedata._cached("commodities.json", tradedata.STATIC_MAX_AGE, tradedata._commodities)
             self.rows = [{"id_commodity": int(r["commodity"]), "commodity_name": comms[r["commodity"]]["name"],

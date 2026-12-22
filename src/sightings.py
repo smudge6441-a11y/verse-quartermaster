@@ -136,6 +136,8 @@ def apply(d):
             p.setdefault("reported", [p["buy"], p["sell"]])        # what others said, for the UEX… window
             if r["side"] == "buy":
                 p.update(stock=r["scu"], level=r["level"])
+            else:
+                p.update(sell_level=r["level"])
             if r["sure"]:
                 p.update({r["side"]: r["price"], "updated": r["at"], "source": "You"})
 

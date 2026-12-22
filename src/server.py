@@ -35,7 +35,7 @@ WEB = os.path.join(HERE, "web")
 # Your own pictures in place of the app's (logo, hull, hangar): kept on this PC, never in the repo
 ART = os.path.expanduser("~/.local/share/sc-planner/art")
 ART_NAMES = ("logo", "hull", "hangar")
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 APP_ID = "verse-quartermaster"
 
 

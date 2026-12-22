@@ -230,7 +230,17 @@ def _two_lines(big, line, lines, names, u):
 def _rows(big, lines, names, at, rows, orange):
     """Add the commodities among lines to rows ({id: row}); returns how many it couldn't read whole. orange: a Pyro
     terminal, with its lines further apart."""
-    (hx, hy, u), missed = at, 0
+    (hx, hy, u), missed, split = at, 0, []
+    for ln in lines:            # a long name can run up to the stock: one line for each again
+        x, y, x2, h, t = ln
+        m = re.match(r"(.*[A-Za-z]{3})\W*?(\d[\d,.OoIl]*\s*[S5$]C[UO])\s*$", t)
+        if m and "/" not in t and x < hx + 420 * u and x2 > hx + 1000 * u:
+            touching = t[m.end(1)] != " "          # start further in, or the name's last letter is read as a digit
+            cut = x2 - (len(m[2]) - (.8 if touching else .2)) * (x2 - x) / len(t)
+            split += [(x, y, cut, h, m[1]), (cut, y, x2, h, m[2])]
+        else:
+            split.append(ln)
+    lines = split
     for x, y, x2, h, t in lines:
         m = re.search(r"([\d,.OoIl]+)\s*[S5$]C[UO]\s*$", t)
         if not m or "/" in t or x < hx + 850 * u or y < hy + 250 * u:

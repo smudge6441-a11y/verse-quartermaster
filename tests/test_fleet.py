@@ -50,6 +50,8 @@ r = v.do_save_ship({"id": cutlass, "name": "Cutlass"})
 check(r["message"] == w.GONE and len(v.ships) == 2 and v.do_ship_form({"id": cutlass}) == {"message": w.GONE},
       "a ship that's gone can't be edited")
 check(all(e["id"] for e in json.load(open(fleet.FLEET, encoding="utf-8"))["ships"]), "the ids are saved")
+v.import_export(export(("Aurora", "1"), ("Gladius", "3")))
+check([(e["name"], e["nickname"], e["id"] == aurora) for e in v.ships] == [("Aurora", "Bee", True), ("Gladius", "", False)], "an import keeps the name you gave a ship")
 real, w.save_fleet = w.save_fleet, lambda *a: (_ for _ in ()).throw(OSError("disk full"))
 try:
     v.import_export(export(("Gladius", "3"), stamp="newer"))

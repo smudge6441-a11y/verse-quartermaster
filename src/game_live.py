@@ -31,6 +31,29 @@ def ship_name(class_name):
     return re.sub(r"\bMk(\d)\b", lambda m: "Mk " + ROMAN.get(m[1], m[1]), " ".join(words))
 
 
+def match_class(cls, vehicles):
+    """The id in vehicles of the ship with this class name in the game, or ""."""
+    name = ship_name(cls)
+    if (vid := Matcher(vehicles)(name)):
+        return vid
+    # UEX often adds a mark the class name doesn't have ("Constellation Mk IV Taurus" for
+    # RSI_Constellation_Taurus): the ship whose other words are all in ours, the longest first
+    ours = words(name) - MARKS
+    fits = [(len(w), vid) for vid, v in vehicles.items() if (w := words(v["name"]) - MARKS) and w <= ours]
+    return max(fits)[1] if fits else ""
+
+
+def own_name(cls, ships, vehicles):
+    """The name you gave the ship with this class name (its nickname in My fleet), or "". The game only says the
+    model, so with two of a model there's no telling which it is, and neither name is used."""
+    if vid := match_class(cls, vehicles):
+        mine = [s for s in ships if s.get("vehicle") == vid]
+    else:       # the class name can leave the variant out: ORIG_600i for UEX's 600i Explorer
+        ours = words(ship_name(cls))
+        mine = [s for s in ships if (v := vehicles.get(s.get("vehicle"))) and words(f"{v['maker'].split()[0]} {v['short'].split()[0]}") <= ours]
+    return (mine[0].get("nickname") or "").strip() if len(mine) == 1 else ""
+
+
 def current_log():
     """The Game.log written last, of every channel folder next to the LIVE folders we know."""
     logs = []
@@ -119,16 +142,7 @@ class Live:
         """The id in vehicles ({id: {"name", "short", "maker", "slug"}}, as fleet's UEX list) of the
         ship you're seated in, or ""."""
         cls = self.seated()
-        if not cls:
-            return ""
-        name = ship_name(cls)
-        if (vid := Matcher(vehicles)(name)):
-            return vid
-        # UEX often adds a mark the class name doesn't have ("Constellation Mk IV Taurus" for
-        # RSI_Constellation_Taurus): the ship whose other words are all in ours, the longest first
-        ours = words(name) - MARKS
-        fits = [(len(w), vid) for vid, v in vehicles.items() if (w := words(v["name"]) - MARKS) and w <= ours]
-        return max(fits)[1] if fits else ""
+        return match_class(cls, vehicles) if cls else ""
 
 
 LIVE = Live()

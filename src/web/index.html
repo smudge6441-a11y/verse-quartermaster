@@ -28,6 +28,7 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
     <label class="switch" title="Read the RS signatures off the screen when you ping rocks or wrecks, for the data screen's&#10;MINING and SALVAGE pages. It only looks while one of those pages is open and the game is in front.&#10;Needs Tesseract (brew install tesseract), the game in its usual X11 mode, and the game companion on."><input type="checkbox" id="sw-scans"> Scan reading</label>
     <label class="switch" title="Show your ship and where you are on your Discord profile while you play:&#10;&quot;Playing 🚀 Drake Cutlass Black · Port Tressler · Stanton&quot;.&#10;Anyone who can see your Discord profile sees where you are. Needs the Discord app running, and the game companion on."><input type="checkbox" id="sw-discord"> Discord</label>
     <button id="screen" class="hdr" title="The cockpit data screen: flight, navigation, missions, combat, mining and salvage, full screen on a small monitor (1024x600) beside the game.">Data screen</button>
+    <button id="uex" class="hdr" title="Report a terminal's prices and stock to UEX, from your terminal screenshots or your own trades. You check it first: nothing is sent until you press Send.">UEX…</button>
     <button id="telemetry" class="hdr" title="The game's telemetry passphrase (Star Citizen 5.0): what Quartermaster sends the game to read your ship, money and lights.">Telemetry…</button>
     <button id="quit" class="quit" title="Stop Verse Quartermaster. Closing the window leaves it running, for refinery alerts and the game-following parts.">Quit</button></div>
 </header>
@@ -95,6 +96,8 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
     <label class="wide" title="Pick the terminal you're at to see what to buy here and where to take it.&#10;Anywhere: the best trips across the whole map.">I'm at <div class="combo" data-c="start"></div></label>
     <label title="Where trips start. Untick Stay in one system to sell in other systems too.">System <select data-c="system"></select></label>
     <label class="check" title="Don't suggest selling in another star system (jump points take a while)."><input type="checkbox" data-c="same"> Stay in one system</label>
+    <label class="check" title="Only buy where players last reported stock at Medium or better.&#10;A place reported low is often empty by the time you get there."><input type="checkbox" data-c="stocked"> Well stocked only</label>
+    <label class="check" title="Plan on less of the stock the older its report is: others buy it too.&#10;Half every 12 hours after the first hour, down to a fifth. Unticked, it takes the reported SCU as it is."><input type="checkbox" data-c="careful"> Go easy on old stock</label>
     <select data-c="loading" title="Auto-load: the terminal loads your ship for you (for a fee and a wait)&#10;instead of carrying boxes from the freight elevator by hand."></select>
     <select data-c="sort" title="Profit per Gm favours short hops: better when you want lots of quick runs."></select>
     <label title="Skip prices nobody has reported for longer than this.">Prices up to <select data-c="max_age"></select> old</label>
@@ -110,6 +113,8 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
       </div>
       <div class="bar">
         <button data-a="fly" title="Remember the route picked above. The data screen's MISSIONS and NAV pages show it, and where to go next.">Fly this run</button>
+        <button data-a="no_stock" title="You got there and it had none: leave this commodity at this terminal out for 12 hours, or until a player reports it again.">No stock there</button>
+        <button data-a="stock_back" data-s="stock_back" hidden title="Show the places you marked No stock again">Bring back empty ones</button>
         <button data-a="fly_stop" data-s="run_stop" hidden>Stop</button>
         <span class="grow" data-x="run"></span>
       </div>

@@ -998,7 +998,7 @@ class CargoPrices:
     def _fetch(self):
         try:
             import tradedata
-            prices = tradedata._cached("uex_prices.json", tradedata.PRICE_MAX_AGE, tradedata._uex_prices)
+            prices = tradedata._cached("uex_prices2.json", tradedata.PRICE_MAX_AGE, tradedata._uex_prices)
             terms = tradedata._cached("terminals.json", tradedata.STATIC_MAX_AGE, tradedata._terminals)
             comms = tradedata._cached("commodities.json", tradedata.STATIC_MAX_AGE, tradedata._commodities)
             self.rows = [{"id_commodity": int(r["commodity"]), "commodity_name": comms[r["commodity"]]["name"],
@@ -1047,8 +1047,11 @@ class CargoLedger:
     it: moving isn't logged) its oldest lot. Replaying a log never counts an event twice. Verse
     Quartermaster's Trading tab reads it, and can remove a lot that was lost.
     "trades" keeps your last TRADES buys and sales with the price per SCU actually paid or got, so
-    Verse Quartermaster can check its UEX prices against them."""
+    Verse Quartermaster can check its UEX prices against them. The game logs a sale in whole SCU, rounded
+    up, so two 1 SCU boxes holding 1.2 between them say 2: part_filled() puts that right."""
     TRADES = 200
+    QUOTES_S = 1800     # how long a price asked for at a terminal says what its other sales there were worth
+    PART_FILLED = 0.9   # below this share of the best price, boxes were part-filled (less is the price moving)
     FILE = DATA / "cargo.json"
     waiting = None      # the ledger holding something that couldn't be written yet
 
@@ -1084,6 +1087,23 @@ class CargoLedger:
 
     def lots(self, channel):
         return self.load().get(channel, {}).get("lots", {})
+
+    def part_filled(self, ch, ev):
+        """Work out what was really in the boxes of the sales at this terminal, after sale ev there. As the SCU
+        logged is never less than what's in the boxes, amount / SCU is never more than the real price: the best
+        of the recent ones (sales turned down too, they have a price as well) is the nearest to it."""
+        at = dt.datetime.fromisoformat(ev[0])
+        recent = lambda t: 0 <= (at - dt.datetime.fromisoformat(t)).total_seconds() <= self.QUOTES_S     # noqa: E731
+        key = [ev[2], ev[6], ev[4]]                     # commodity, shop, place
+        quotes = ch["quotes"] = [q for q in ch.get("quotes", []) if recent(q[0])] + [[ev[0], ev[5] / ev[3], key]]
+        best = max(q[1] for q in quotes if q[2] == key)
+        for t in ch["trades"]:
+            if "paid" not in t or [t["guid"], t["shop"], t["where"]] != key or not recent(t["time"]):
+                continue
+            t["scu"], t["unit"] = t["logged"], t["paid"] / t["logged"]
+            real = t["paid"] / best if best else 0
+            if t["logged"] - 1 < real < t["logged"] * self.PART_FILLED:
+                t["scu"], t["unit"] = round(real, 2), best
 
     def apply(self, channel, events):
         """Count the events newer than the last one counted; True if anything changed."""
@@ -1128,8 +1148,9 @@ class CargoLedger:
             where = ev[4] if len(ev) > 4 else ""
             if len(ev) > 6 and ev[3]:
                 trades.append({"time": ev[0], "side": "sell", "guid": guid, "scu": ev[3], "unit": ev[5] / ev[3],
-                               "shop": ev[6], "where": where})
+                               "shop": ev[6], "where": where, "logged": ev[3], "paid": ev[5]})
                 del trades[:-self.TRADES]
+                self.part_filled(ch, ev)
             mine = sorted((k for k in lots if k.split("|", 1)[0] == guid),
                           key=lambda k: (lots[k].get("where") != where, lots[k].get("bought", "")))
             for key in mine:   # this place's lot first, then the oldest

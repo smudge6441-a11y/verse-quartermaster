@@ -354,6 +354,29 @@ h2 { margin: 2px 0 0; font: 600 22px var(--display); text-transform: uppercase; 
 .modal h3 { margin: 0; padding: 14px 18px 8px; font: 600 19px var(--display); text-transform: uppercase; letter-spacing: .16em; color: var(--accent); }
 .modal .body { padding: 6px 18px; overflow: auto; white-space: pre-line; }
 .modal .buttons { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px 16px; }
+/* Report a price to UEX */
+.uex { white-space: normal; display: flex; flex-direction: column; gap: 9px; }
+.uex p { margin: 0; }
+.uex label { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; }
+.uex select, .uex input { width: 100%; min-width: 0; max-width: none; }
+.uex .pic { position: relative; cursor: crosshair; touch-action: none; user-select: none; }
+.uex .pic[hidden], .uex .cut[hidden] { display: none; }
+.uex .pic img { display: block; width: 100%; }
+.uex .cut { position: absolute; border: 2px solid var(--accent); box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55); pointer-events: none; }
+.uex .pic { overflow: hidden; }
+.uex .both { display: flex; gap: 14px; align-items: flex-start; }
+.uex .seen { flex: 1 1 560px; border-collapse: collapse; }
+.uex .seen th { text-align: left; font-weight: 600; padding: 3px 6px; }
+.uex .seen td { padding: 2px 6px; white-space: nowrap; }
+.uex .seen td.num { text-align: right; }
+.uex .seen input[type=number] { width: 92px; }
+.uex .seen input[type=checkbox] { width: auto; }
+.uex .seen .odd td { background: color-mix(in srgb, #e0a030 28%, transparent); }
+.uex .kiosk { flex: 1 1 520px; max-height: 62vh; overflow: auto; }
+.uex .kiosk[hidden] { display: none; }
+.uex .kiosk img { display: block; height: 60vh; }
+.modal .box:has(.uex .seen) { width: min(1500px, calc(100vw - 32px)); }
+.modal .box:has(.uex .pic) { width: min(1100px, calc(100vw - 32px)); }
 /* Precision jump (Careers → Mining) */
 .pj { white-space: normal; display: flex; flex-direction: column; gap: 10px; }
 .pj .pick { display: grid; grid-template-columns: max-content 1fr auto; gap: 8px 10px; align-items: center; }

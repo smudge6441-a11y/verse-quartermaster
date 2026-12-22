@@ -9,6 +9,7 @@ import itertools
 import re
 
 import wiki as ld
+from ship_modules import with_grids
 
 CELL = 1.25
 # The standard crates, in cells: long x wide x high (starcitizen.tools, "N-SCU container")
@@ -61,9 +62,9 @@ def saved():
         return {}
 
 
-def fit_line(ship_name, scu, terminal_box=0):
+def fit_line(ship_name, scu, terminal_box=0, modules=()):
     """One line for a trade route: how scu SCU of a commodity goes in the ship, or "" if its grids aren't known."""
-    ship = find(saved(), ship_name)
+    ship = with_grids(find(saved(), ship_name), ship_name, modules)
     if not ship or scu <= 0:
         return ""
     hold, left = pack(ship, [(scu, [])], terminal_box or None)

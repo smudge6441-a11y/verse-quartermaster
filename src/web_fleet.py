@@ -12,6 +12,7 @@ import hangarmanager as hm
 from crafting import AMBER, DIM, GREEN, matches
 from fleet import INSURANCE, SIZE_ORDER, SOURCES, Matcher, dollars, load_fleet, load_modules, save_fleet
 from itemfinder import money
+from ship_modules import with_module
 from web_common import Job, Row, View, options, table
 
 GROUP_BY = [("role", "Role"), ("maker", "Maker"), ("size", "Size"), ("pledge", "Pledge"), ("source", "Got it from"),
@@ -65,6 +66,11 @@ class FleetView(View):
         return self.job.data
 
     @property
+    def vehicles(self):
+        """UEX's ships, with the cargo your modules give (the Galaxy's)."""
+        return {vid: with_module(v, self.modules) for vid, v in self.d["vehicles"].items()}
+
+    @property
     def extra_ver(self):
         return self.changed + datetime.date.today().toordinal()     # a new day: "3 days ago" moves on
 
@@ -100,7 +106,7 @@ class FleetView(View):
         with self.lock:
             if not self.d:
                 return
-            vs = self.d["vehicles"]
+            vs = self.vehicles
             ask = {(e.get("fy") or "", vs[e["vehicle"]]["short"] if e.get("vehicle") in vs else e["name"])
                    for e in self.ships if not e.get("included_with")}
         try:
@@ -108,7 +114,7 @@ class FleetView(View):
         except Exception:
             return
         with self.lock:
-            vs = self.d["vehicles"]
+            vs = self.vehicles
             match = Matcher(vs)
             gone = set(self.cfg.get("fleet_not_included", []))
             old = [e for e in self.ships if e.get("included_with")]
@@ -250,7 +256,7 @@ class FleetView(View):
             return self.waiting("ship data")
         words = self.cfg.get("fleet_search", "").strip().lower().split()
         by, flyable = self.cfg.get("fleet_by", "role"), self.cfg.get("fleet_flyable", False)
-        vs = self.d["vehicles"]
+        vs = self.vehicles
         groups, shown = {}, []
         for i, e in enumerate(self.ships):
             v = vs.get(e.get("vehicle") or "")
@@ -310,7 +316,7 @@ class FleetView(View):
         import holo
         import screen
         vid, _, special = ship.partition("~")
-        ships, v = holo.shared(), self.d and self.d["vehicles"].get(vid)
+        ships, v = holo.shared(), self.d and self.vehicles.get(vid)
         if not (ships and v):
             return False
         if not ships.index:
@@ -327,7 +333,8 @@ class FleetView(View):
         """The strip over the fleet: the whole of it, whatever the search shows."""
         if not self.ships:
             return ""
-        vs = [self.d["vehicles"].get(e.get("vehicle") or "") for e in self.ships]
+        ships = self.vehicles
+        vs = [ships.get(e.get("vehicle") or "") for e in self.ships]
         known = [v for v in vs if v]
         fly = sum(not v["concept"] for v in known)
         crew = sum(max([int(n) for n in re.findall(r"\d+", str(v["crew"]))] or [0]) for v in known)
@@ -352,7 +359,7 @@ class FleetView(View):
         return {"hangar_age": "", "hangar_old": text} if days >= OLD_DAYS else {"hangar_age": text, "hangar_old": ""}
 
     def row(self, i, e, v):
-        vs = self.d["vehicles"]
+        vs = self.vehicles
         if v:
             if v["concept"]:
                 loaners = [vs[x]["name"] for x in v["loaners"] if x in vs and x != e.get("vehicle")]
@@ -379,6 +386,8 @@ class FleetView(View):
         it.ship = (f"{e['vehicle']}~{e['name']}" if special else e["vehicle"]) if v else None
         it.key(4, SIZE_ORDER.get(v["size"], 9) if v else 9)
         it.key(5, v["scu"] if v else 0)
+        if v and v.get("module"):
+            it.tip[5] = f"With your {v['module']} fitted"
         it.key(10, dollars(paid))
         it.key(11, pledge["price"] if pledge else 0)
         it.key(12, ingame or 0)
@@ -464,7 +473,7 @@ class FleetView(View):
         if p.get("id") and i is None:
             return {"message": GONE}
         e = self.ships[i] if i is not None else {}
-        vs = self.d["vehicles"] if self.d else {}
+        vs = self.vehicles if self.d else {}
         return {"form": {"ships": [[vid, v["name"]] for vid, v in sorted(vs.items(), key=lambda x: x[1]["name"].lower())],
                          "vehicle": e.get("vehicle", ""), "name": e.get("name", ""), "nickname": e.get("nickname", ""),
                          "source": e.get("source", "Pledge"), "sources": SOURCES, "insurances": INSURANCE,
@@ -472,7 +481,7 @@ class FleetView(View):
                          "cost": e.get("cost", ""), "edit": bool(e)}}
 
     def do_save_ship(self, p):
-        vs = self.d["vehicles"] if self.d else {}
+        vs = self.vehicles if self.d else {}
         vid = p.get("vehicle") if p.get("vehicle") in vs else ""
         name = vs[vid]["name"] if vid else (p.get("name") or "").strip()
         if not name:

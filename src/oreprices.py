@@ -46,7 +46,7 @@ class OrePrices:
 
     def _files_stamp(self):
         out = []
-        for p in ([os.path.join(tradedata.CACHE, n) for n in ("uex_prices.json", "sctt_listings.json", "terminals.json",
+        for p in ([os.path.join(tradedata.CACHE, n) for n in ("uex_prices2.json", "sctt_listings.json", "terminals.json",
                                                               "commodities.json")]
                   if tradedata else []):
             try:
@@ -67,7 +67,7 @@ class OrePrices:
     def _from_vq(self):
         if not tradedata:
             return None
-        terms, comms, uex = _read("terminals.json"), _read("commodities.json"), _read("uex_prices.json")
+        terms, comms, uex = _read("terminals.json"), _read("commodities.json"), _read("uex_prices2.json")
         if not (terms and comms and uex):
             return None
         d = tradedata.Data()
@@ -78,7 +78,7 @@ class OrePrices:
             name = comms[r["commodity"]]["name"].lower()
             if r["sell"] > best.get(name, (0,))[0]:
                 best[name] = (r["sell"], terms[r["terminal"]]["name"])
-        at = os.path.getmtime(os.path.join(tradedata.CACHE, "uex_prices.json"))
+        at = os.path.getmtime(os.path.join(tradedata.CACHE, "uex_prices2.json"))
         return best, at, "Verse Quartermaster"
 
     def _refresh(self):
@@ -87,7 +87,7 @@ class OrePrices:
             t = tradedata
             t._cached("terminals.json", t.STATIC_MAX_AGE, t._terminals)
             t._cached("commodities.json", t.STATIC_MAX_AGE, t._commodities)
-            t._cached("uex_prices.json", t.PRICE_MAX_AGE, t._uex_prices)
+            t._cached("uex_prices2.json", t.PRICE_MAX_AGE, t._uex_prices)
             try:
                 t._cached("sctt_listings.json", t.PRICE_MAX_AGE, t._sctt_listings)
             except Exception:

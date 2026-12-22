@@ -446,6 +446,194 @@ function el(tag, attrs = {}, ...kids) {
   return e;
 }
 
+/* ---------------------------------------------------------------- Report a price to UEX (uex_report.py) */
+
+const uexCall = (action, p = {}) => api("/api/tab/trade/uex_" + action, p);
+
+async function uexKeys(form) {
+  const field = i => el("input", { type: "password", autocomplete: "off", spellcheck: "false", placeholder: form.saved[i] ? "Saved: leave empty to keep it" : "" });
+  const token = field(0), secret = field(1);
+  const body = el("div", { class: "uex" },
+    el("p", {}, "UEX needs two keys to take your reports. The access token is your app's, on ",
+      el("a", { href: form.url, target: "_blank", rel: "noopener" }, "My Apps"), ". The secret key is on your own UEX profile."),
+    el("label", {}, "Access token", token), el("label", {}, "Secret key", secret),
+    el("p", { class: "hint" }, "They stay on this PC, in a file only you can read, and are only sent to UEX. Save checks them with UEX first."));
+  for (;;) {
+    const what = await dialog("UEX keys", body, [["no", "Cancel"], ...(form.saved.some(Boolean) ? [["remove", "Remove keys"]] : []), ["ok", "Save", true]]);
+    if (what !== "ok" && what !== "remove") return false;
+    const res = await uexCall("keys", what === "remove" ? { remove: true } : { token: token.value, secret: secret.value });
+    await message(res.message, "UEX keys");
+    if (res.ok) return what === "ok";
+  }
+}
+
+// The top bar's UEX…: what your terminal screenshots say, to check, put right and send.
+async function uexWindow() {
+  let r = await uexCall("lists");
+  if (!r.lists) return message(r.message, "UEX");
+  if (!r.has) { if (!await uexKeys((await uexCall("form")).form)) return; r = await uexCall("lists"); }
+  if (!r.lists.length) {
+    const what = await dialog("UEX", "No terminals read in the last 3 days. Put quartermaster --terminal on a key (the README says how), then press it at a commodity terminal: on the Buy list and the Local Market Value list, scrolling to get it all.",
+      [["keys", "Keys…"], ["trades", "From my trades…"], ["no", "Close", true]]);
+    if (what === "trades") return uexReport();
+    if (what === "keys") await uexKeys((await uexCall("form")).form);
+    return;
+  }
+  const opt = (v, t) => el("option", { value: v }, t);
+  const which = el("select", {}, r.lists.map((x, i) => opt(i, `${x.sent ? "✓ sent · " : ""}${x.place || "Place not known"} · ${x.rows.length} prices · ${x.when}`)));
+  const place = el("select"), table = el("table", { class: "seen" }), hint = el("p", { class: "hint" });
+  const img = el("img", { alt: "The shop lists in your screenshots" }), pic = el("div", { class: "kiosk", hidden: true }, img);
+  let rows = [], turn = 0;
+  const cur = () => r.lists[+which.value];
+  const flag = () => rows.forEach(x => {
+    const old = ((r.known[place.value] || {})[String(x.row.id_commodity)] || [])[x.row.side === "buy" ? 0 : 1] || 0, now = +x.price.value;
+    const far = old && Math.abs(now - old) / old > .25, unsure = !x.row.sure && now === x.row.price;
+    x.was.textContent = old ? old.toLocaleString() : "–";
+    x.tr.classList.toggle("odd", !!(far || unsure));
+    x.tr.title = unsure ? "Hard to read: check it against the picture" : far ? "A long way from the last report: check it against the picture" : "";
+  });
+  const show = async () => {
+    const x = cur(), mine = ++turn, first = new Set(x.terminals);
+    place.replaceChildren(...(x.terminals.length ? [] : [opt("", "Pick the terminal…")]), ...x.terminals.map(k => opt(...r.terminals.find(t => t[0] === k))),
+      ...r.terminals.filter(([k]) => !first.has(k)).map(t => opt(...t)));
+    place.selectedIndex = 0;
+    rows = x.rows.map(row => {
+      const on = el("input", { type: "checkbox" }), price = el("input", { type: "number", min: 0, step: "any" }), scu = el("input", { type: "number", min: 0 });
+      const level = el("select", {}, opt("", "Pick…"), r.levels.map(l => opt(...l))), was = el("td", { class: "num" });
+      on.checked = true; price.value = row.price; scu.value = row.scu; level.value = row.level || ""; price.oninput = flag;
+      return { row, on, price, scu, level, was, tr: el("tr", {}, el("td", {}, on), el("td", {}, row.name), el("td", {}, row.side === "buy" ? "You buy" : "You sell"),
+        el("td", {}, price), was, el("td", {}, scu), el("td", {}, level)) };
+    });
+    table.replaceChildren(el("tr", {}, ["", "Commodity", "Here", "aUEC / SCU", "Last report", "SCU in the shop", "Shop's stock"].map(h => el("th", {}, h))), ...rows.map(x => x.tr));
+    hint.textContent = "Check each line against the picture; amber ones need a closer look. Untick what you don't want to send."
+      + (x.missed ? ` ${x.missed} more ${x.missed === 1 ? "line was" : "lines were"} cut off or couldn't be read.` : "");
+    flag();
+    pic.hidden = true;
+    const s = await uexCall("list_shot", { key: x.key });
+    if (mine === turn && s.jpeg) { img.src = "data:image/jpeg;base64," + s.jpeg; pic.hidden = false; }
+  };
+  which.onchange = show; place.onchange = flag;
+  const body = el("div", { class: "uex" }, el("label", {}, "Seen", which), el("label", {}, "Terminal", place), hint, el("div", { class: "both" }, table, pic));
+  show();
+  for (;;) {
+    const what = await dialog("Report to UEX", body, [["keys", "Keys…"], ["trades", "From my trades…"], ["fate", "What happened to it"], ["back", "Take back"], ["no", "Close"], ["test", "Test"], ["send", "Send", false]]);
+    const x = cur();
+    if (what === "trades") return uexReport();
+    if (what === "keys") { await uexKeys((await uexCall("form")).form); continue; }
+    if (what === "fate" || what === "back") {
+      if (!x.sent) { await message("That one hasn't been sent.", "Report to UEX"); continue; }
+      if (what === "back" && !await confirmBox("Take this whole report back from UEX?", "Report to UEX", "Take back")) continue;
+      const a = await uexCall(what === "back" ? "take_back" : "fate", { trade: x.sent });
+      if (a.ok) { x.sent = ""; which.selectedOptions[0].textContent = which.selectedOptions[0].textContent.replace("✓ sent · ", ""); }
+      await message(a.message, "Report to UEX");
+      continue;
+    }
+    if (what !== "test" && what !== "send") return;
+    if (what === "send" && x.sent) { await message("You've already sent that one.", "Report to UEX"); continue; }
+    const p = { key: x.key, terminal: place.value, test: what === "test",
+      rows: rows.filter(y => y.on.checked).map(y => ({ side: y.row.side, id_commodity: y.row.id_commodity, price: y.price.value, scu: y.scu.value, level: y.level.value })) };
+    let a = await uexCall("list_send", p);
+    if (a.ask) {
+      if (!await confirmBox(a.ask, "Report to UEX", "Send it")) continue;
+      a = await uexCall("list_send", { ...p, sure: true });
+    }
+    if (a.ok && what === "send") {
+      x.sent = ((await uexCall("lists")).lists.find(y => y.key === x.key) || {}).sent || "";
+      which.selectedOptions[0].textContent = "✓ sent · " + which.selectedOptions[0].textContent;
+    }
+    await message(a.message, "Report to UEX");
+  }
+}
+
+// One price from your own trades, with a screenshot you cut down yourself.
+async function uexReport() {
+  let { form, message: why } = await uexCall("form");
+  if (!form) return message(why, "Report to UEX");
+  if (!form.has && !await uexKeys(form)) return;
+  form = (await uexCall("form")).form;
+  if (!form.trades.length) {
+    return message("No trades to report: it takes your own sales and purchases on LIVE from the last 3 days, once the cargo has been named.", "Report to UEX");
+  }
+  const pick = (list, val) => { const s = el("select", {}, list.map(([v, t]) => el("option", { value: v }, t))); if (val != null) s.value = val; return s; };
+  const trade = pick(form.trades.map((t, i) => [i, (t.sent ? "✓ " : "") + t.label]));
+  const place = el("select"), price = el("input", { type: "number", min: 0, step: "any" }), level = pick([[0, "Not sure"], ...form.levels], 0);
+  const shot = el("select"), known = el("p", { class: "hint" });
+  const img = el("img", { draggable: "false", alt: "The screenshot" }), box = el("div", { class: "cut", hidden: true });
+  const pic = el("div", { class: "pic", hidden: true }, img, box);
+  const tip = el("p", { class: "hint" });
+  let crop = null, turn = 0;
+  const cur = () => form.trades[+trade.value];
+  const showKnown = () => {
+    const k = cur().known[place.value];
+    known.textContent = !place.value ? "Pick the terminal you were at." : k ? `Last price reported there: ${k.toLocaleString()}.` : "Nobody has reported a price for this there lately.";
+  };
+  const showShot = async () => {
+    const mine = ++turn;
+    crop = null; box.hidden = true; pic.hidden = true;
+    tip.textContent = shot.value ? "Loading the screenshot…"
+      : cur().shots.length ? "No screenshot will be sent. UEX wants one for a Datarunner's first 90 days."
+        : "No screenshot from around that trade. UEX wants one for a Datarunner's first 90 days: press Print Screen at the terminal next time.";
+    if (!shot.value) return;
+    const r = await uexCall("shot", { trade: cur().key, shot: shot.value });
+    if (mine !== turn) return;
+    if (!r.jpeg) { tip.textContent = r.message; return; }
+    img.src = "data:image/jpeg;base64," + r.jpeg; pic.hidden = false;
+    tip.textContent = "Drag a box round the price list: only what's inside it is sent. Leave out your name and balance. With no box, the whole picture goes.";
+  };
+  const showTrade = () => {
+    const t = cur(), first = new Set(t.terminals);
+    const rest = form.terminals.filter(([k]) => !first.has(k)), here = t.terminals.map(k => form.terminals.find(x => x[0] === k)).filter(Boolean);
+    place.replaceChildren(...[...(here.length ? [] : [["", "Pick the terminal…"]]), ...here, ...rest].map(([v, l]) => el("option", { value: v }, l)));
+    place.selectedIndex = 0;
+    price.value = t.price;
+    shot.replaceChildren(...[...t.shots.map(s => [s.path, `${s.name} (${s.after === 0 ? "same minute" : Math.abs(s.after) + " min " + (s.after < 0 ? "before" : "after")})`]), ["", "No screenshot"]]
+      .map(([v, l]) => el("option", { value: v }, l)));
+    shot.selectedIndex = 0;
+    showKnown(); showShot();
+  };
+  trade.onchange = showTrade; place.onchange = showKnown; shot.onchange = showShot;
+  pic.addEventListener("pointerdown", e => {
+    const r = img.getBoundingClientRect(), at = ev => [Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))];
+    const [x, y] = at(e);
+    e.preventDefault(); pic.setPointerCapture(e.pointerId);
+    const move = ev => {
+      const [a, b] = at(ev), c = [Math.min(x, a), Math.min(y, b), Math.max(x, a), Math.max(y, b)];
+      crop = c[2] - c[0] > .01 && c[3] - c[1] > .01 ? c : null;
+      box.hidden = !crop;
+      box.style.cssText = `left:${c[0] * 100}%;top:${c[1] * 100}%;width:${(c[2] - c[0]) * 100}%;height:${(c[3] - c[1]) * 100}%`;
+    };
+    move(e);
+    pic.addEventListener("pointermove", move);
+    const stop = () => pic.removeEventListener("pointermove", move);
+    pic.addEventListener("pointerup", stop, { once: true }); pic.addEventListener("pointercancel", stop, { once: true });
+  });
+  const body = el("div", { class: "uex" }, el("label", {}, "Trade", trade), el("label", {}, "Terminal", place),
+    el("label", {}, "aUEC per SCU", price), known, el("label", {}, "Stock level on the terminal", level), el("label", {}, "Screenshot", shot), tip, pic);
+  showTrade();
+  for (;;) {
+    const what = await dialog("Report to UEX", body, [["keys", "Keys…"], ["fate", "What happened to it"], ["back", "Take back"], ["no", "Close"], ["test", "Test"], ["send", "Send", false]]);
+    const t = cur();
+    if (what === "keys") { await uexKeys(form); form.has = (await uexCall("form")).form.has; continue; }
+    if (what === "fate" || what === "back") {
+      if (!t.sent) { await message("That one hasn't been sent.", "Report to UEX"); continue; }
+      if (what === "back" && !await confirmBox("Take this report back from UEX?", "Report to UEX", "Take back")) continue;
+      const r = await uexCall(what === "back" ? "take_back" : "fate", { trade: t.key });
+      if (r.ok) { t.sent = null; trade.selectedOptions[0].textContent = t.label; }
+      await message(r.message, "Report to UEX");
+      continue;
+    }
+    if (what !== "test" && what !== "send") return;
+    const p = { trade: t.key, terminal: place.value, price: price.value, level: level.value, shot: shot.value, crop, test: what === "test" };
+    let r = await uexCall("send", p);
+    if (r.ask) {
+      if (!await confirmBox(r.ask, "Report to UEX", "Send it")) continue;
+      r = await uexCall("send", { ...p, sure: true });
+    }
+    if (r.ok && what === "send") { t.sent = {}; trade.selectedOptions[0].textContent = "✓ " + t.label; }
+    await message(r.message, "Report to UEX");
+  }
+}
+
 /* ---------------------------------------------------------------- the hangar
    My fleet's cards: the ship list's own rows (its search, grouping, order and picked ships), each with
    its hologram, which the app draws the first time a card is looked at. */
@@ -1015,6 +1203,7 @@ const handlers = {
     }
   },
 
+
   "precision-jump"() { pjump.open(); },
 
   "open-hangar"() {
@@ -1338,4 +1527,5 @@ async function telemetrySettings() {
 }
 
 $("#telemetry").addEventListener("click", telemetrySettings);
+$("#uex").addEventListener("click", uexWindow);
 start();

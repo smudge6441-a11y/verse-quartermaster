@@ -41,8 +41,8 @@ It expects Star Citizen where the [LUG Helper](https://github.com/starcitizen-lu
 
 Everything above works without these.
 
-- **Tesseract and Pillow** read text off the screen: mining and salvage scans, and refinery jobs from
-  screenshots.
+- **Tesseract and Pillow** read text off the screen: mining and salvage scans, commodity terminals, and
+  refinery jobs from screenshots.
 - **Pillow, numpy and DracoPy** draw your ship on the data screen. Without them you get a plain outline.
 
 | Distro | Tesseract, Pillow and numpy |
@@ -91,7 +91,8 @@ hour, and the best ore to mine.
 - **Trade routes**: your ship, budget and where you are, and it shows what to buy, where to sell and the
   profit. Filter by loading type, system, illegal or volatile goods and price age. *Then carry* shows the
   best trip out of where you sell, so you don't fly back empty. *Fly this run* shows the run and its next
-  stop on the data screen.
+  stop on the data screen. *Go easy on old stock* plans on less of a reported stock the older the report
+  is, and *I'm at* can follow you around with *Where I am now*.
 - **Sell my cargo**: every place that buys what you're carrying, best total first. With telemetry on,
   *Holding* lists the cargo you've bought in game and not sold yet, and *Your trades vs UEX* checks UEX's
   prices against what the game actually charged you.
@@ -150,6 +151,32 @@ keyboard shortcut in your desktop's settings that runs `python3 /path/to/verse-q
 `--screen QUIT` closes it.
 
 Ship holograms come from [FleetYards](https://fleetyards.net) models and need the optional extras above.
+
+## Reading commodity terminals
+
+Quartermaster can read a terminal's prices and stock off a screenshot. Your trade routes then use what you saw
+over older reports, and you can send it to UEX for everyone else.
+
+Set a keyboard shortcut in your desktop's settings that runs:
+
+```
+python3 /path/to/verse-quartermaster.pyz --terminal
+```
+
+Press it at a terminal on the *Buy* list, then on *Local Market Value*, scrolling down to get the rest. A
+notification says how many prices it read. The station is filled in for you when telemetry is on.
+
+It needs Tesseract and Pillow, and one of these to take the picture: `spectacle` (KDE), `grim` (Sway,
+Hyprland), `gnome-screenshot`, `xfce4-screenshooter` or `scrot`. If your desktop has none of them, save a
+screenshot to `~/Pictures/Screenshots/UEX` yourself and it's read when you open **UEX…**. So far it's been used
+with KDE's Spectacle on a 5120x1440 screen; if it misses things on yours, open an issue with the picture.
+
+**UEX…** at the top of the app shows what it read beside the picture. Lines it isn't sure of are marked. Correct or
+untick what you like, then press *Send*. Nothing is sent before that. You need a UEX account that's a Datarunner's,
+your secret key from your UEX profile, and an access token from UEX's My Apps page. The keys stay on your PC in a file only
+you can read. Only the shop's list is sent, without your balance or your cargo.
+
+*Buy* and *Sell* are from your side, as on UEX: goods on *Local Market Value* are ones the shop buys from you.
 
 ## While the game runs
 

@@ -9,6 +9,7 @@ import html
 import time
 
 from crafting import AMBER, DIM, GREEN, _get, matches
+from ship_modules import with_module
 from itemfinder import PRICE_MAX_AGE, STATIC_MAX_AGE, UEX, _cached, _terminals, age, money
 
 # UEX role flags, most telling first; a ship shows the first two it has
@@ -76,6 +77,6 @@ def load(force=False, progress=None):
     out = {}
     for kind in ("buy", "rent"):
         shops = terms | KNOWN_SHOPS
-        out[kind] = [dict(r, ship=ships[r["vehicle"]], shop=shops[r["terminal"]])
+        out[kind] = [dict(r, ship=with_module(ships[r["vehicle"]], []), shop=shops[r["terminal"]])
                      for r in ls[kind] if r["vehicle"] in ships and r["terminal"] in shops]
     return out

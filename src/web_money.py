@@ -22,6 +22,7 @@ from itemfinder import MARKET, MARKET_MAX_AGE, _cached, _market, age, listing_ur
 import lootplaces
 import refinery as rf
 import refscreen
+from ship_modules import with_grids, with_module
 from web_common import Job, Row, View, liveries, merge, num, options, table
 
 PAGES = ["salvage", "hauling", "orders", "mining", "refinery"]
@@ -137,6 +138,11 @@ class MoneyView(View):
     def d(self):
         return self.job.data
 
+    @property
+    def vehicles(self):
+        """UEX's ships, with the cargo your modules give (the Galaxy's)."""
+        return {vid: with_module(v, self.fleet.modules) for vid, v in self.d["vehicles"].items()}
+
     def status(self):
         self.follow_game()
         s = super().status()
@@ -177,7 +183,7 @@ class MoneyView(View):
         cls = LIVE.seated()
         if cls != getattr(self, "_seen", None):
             self._seen = cls
-            vs = self.d["vehicles"]
+            vs = self.vehicles
             vid = cls and LIVE.match(vs)
             if vid and vs[vid]["salvage"] and vs[vid]["scu"] and self.cfg.get("salvage_ship") != vid:
                 self.cfg["salvage_ship"] = vid
@@ -207,7 +213,7 @@ class MoneyView(View):
 
     def ship_options(self, keep, cfg_key):
         """Ships that pass keep(v), yours first (★); the value picked, or your ship with the biggest hold."""
-        vs, owned = self.d["vehicles"], set(self.fleet.owned())
+        vs, owned = self.vehicles, set(self.fleet.owned())
         # Special editions fold into their base ship: owning one counts as owning the base
         by_name = {v["name"]: vid for vid, v in vs.items()}
         base = {by_name[e]: by_name[b] for e, b in liveries(by_name).items()}
@@ -257,9 +263,9 @@ class MoneyView(View):
     def salvage(self, p, changed):
         c = self.cfg
         opts, vid = self.ship_options(lambda v: v["salvage"] and v["scu"], "salvage_ship")
-        if p and p.get("s_ship") in self.d["vehicles"] and changed != "":
+        if p and p.get("s_ship") in self.vehicles and changed != "":
             vid = p["s_ship"]
-        v = self.d["vehicles"].get(vid)
+        v = self.vehicles.get(vid)
         runs = c.setdefault("salvage_runs", {})
         out = {"controls": {"s_ship": options(opts, vid)}}
         if v and (changed in ("", "s_ship") or not p):
@@ -363,7 +369,7 @@ class MoneyView(View):
 
     def do_no_land(self, p):
         """Marks the picked buyers and refineries as places your salvage ship can't land at."""
-        v = self.d["vehicles"].get(self.cfg.get("salvage_ship", "")) if self.d else None
+        v = self.vehicles.get(self.cfg.get("salvage_ship", "")) if self.d else None
         pad = PAD_OF.get((v or {}).get("size", ""))
         if not pad:
             return {"message": "Pick your salvage ship first: the mark is for ships its size and bigger."}
@@ -486,10 +492,11 @@ class MoneyView(View):
     def hauling(self, p):
         c = self.cfg
         opts, vid = self.ship_options(lambda v: v["scu"] >= 1 and "ground vehicle" not in v["roles"], "haul_ship")
-        if p and p.get("h_ship") in self.d["vehicles"] and any(o[0] == p["h_ship"] for o in opts):
+        if p and p.get("h_ship") in self.vehicles and any(o[0] == p["h_ship"] for o in opts):
             vid = p["h_ship"]
-        v = self.d["vehicles"].get(vid) or {}
-        ship = cargo.find(self.grids.data or {}, v.get("name"), v.get("short"))
+        v = self.vehicles.get(vid) or {}
+        ship = with_grids(cargo.find(self.grids.data or {}, v.get("name"), v.get("short")), v.get("name"),
+                          self.fleet.modules)
         hold = ship["scu"] if ship else v.get("scu") or 0
         rows = (p or {}).get("h_rows")
         rows = [_haul_row(r) for r in (rows if rows is not None else self.controls()["h_rows"]["value"])]

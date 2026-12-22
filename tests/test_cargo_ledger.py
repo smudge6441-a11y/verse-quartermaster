@@ -87,6 +87,27 @@ led.apply("LIVE", [("2026-12-20T14:00:00.000", "buy", OTHER, 1.0, 100.0, 100.0, 
 lot = led.lots("LIVE")[OTHER + "|G"]
 check((lot["scu"], lot["cost"]) == (1, 100), f"the whole lot comes back {lot}")
 
+# part-filled boxes: the game logs 1.2 SCU as 2 (a real sale at MIC-L1, 22 Dec 2026)
+PART = "0c0c0c0c-0000-0000-0000-00000000000c"
+
+
+def sell(at, scu, paid, where="M"):
+    return (f"2026-12-20T{at}.000", "sell", PART, float(scu), where, float(paid), "Admin")
+
+
+def sales():
+    return [(t["scu"], round(t["unit"])) for t in led.data["LIVE"]["trades"] if t["guid"] == PART]
+
+
+led.apply("LIVE", [sell("15:00:00", 116, 1500338), ("2026-12-20T15:00:01.000", "unsold"), sell("15:00:05", 2, 15627)])
+check(sales() == [(1.21, 12934)], f"a sale turned down gives the price for part-filled boxes {sales()}")
+led.apply("LIVE", [sell("15:00:15", 112, 1458664), ("2026-12-20T15:00:16.000", "unsold"), sell("15:00:20", 2, 26047)])
+check(sales() == [(1.2, 13024), (2, 13024)], f"a better price after it puts it right, and full boxes stay as logged {sales()}")
+led.apply("LIVE", [sell("15:01:00", 4, 50000), sell("15:02:00", 336, 181759)])
+check(sales()[2:] == [(4, 12500), (336, 541)], f"a price that moved a little, or a sale only part taken, stays as logged {sales()}")
+led.apply("LIVE", [sell("15:03:00", 2, 15000, "N"), sell("16:30:00", 2, 15000)])
+check(sales()[4:] == [(2, 7500), (2, 7500)], f"prices from another place, or long before, don't count {sales()}")
+
 # the patch's totals: only LIVE's money, and a reset during a session
 import datetime as dt        # noqa: E402
 import game_companion as gc  # noqa: E402

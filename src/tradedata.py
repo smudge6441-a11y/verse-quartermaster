@@ -95,6 +95,7 @@ def _terminals():
         out[str(t["id"])] = {
             "id": t["id"],
             "name": t.get("displayname") or t.get("nickname") or t.get("name") or "?",
+            "title": t.get("name") or "",                 # "Admin - MIC-L1": which of a place's terminals it is
             "system": t.get("star_system_name") or "",
             "planet": t.get("planet_name") or "",
             "moon": t.get("moon_name") or "",
@@ -133,6 +134,7 @@ def _uex_prices():
              "buy": r.get("price_buy") or 0, "sell": r.get("price_sell") or 0,
              # SCU you can buy there, and SCU the terminal will take (0 = not reported)
              "stock": r.get("scu_buy") or 0, "demand": r.get("scu_sell") or 0,
+             "level": r.get("status_buy") or 0,       # how full its stock is, 1-7 (stock.LEVELS)
              "updated": r.get("date_modified") or 0, "source": "UEX"}
             for r in _get(f"{UEX}/commodities_prices_all")["data"]]
 
@@ -204,13 +206,13 @@ class Data:
             if progress:
                 progress(m)
         say("Downloading UEX terminals")
-        self.terminals = _cached("terminals.json", STATIC_MAX_AGE, _terminals, force)
+        self.terminals = _cached("terminals2.json", STATIC_MAX_AGE, _terminals, force)
         say("Downloading UEX commodities")
         self.commodities = _cached("commodities.json", STATIC_MAX_AGE, _commodities, force)
         say("Downloading UEX ships")
         self.ships = _cached("ships.json", STATIC_MAX_AGE, _ships, force)
         say("Downloading UEX prices")
-        uex = _cached("uex_prices.json", PRICE_MAX_AGE, _uex_prices, force)
+        uex = _cached("uex_prices2.json", PRICE_MAX_AGE, _uex_prices, force)
         sctt = []
         if use_sctt:
             try:
@@ -254,7 +256,9 @@ class Data:
             if s["updated"] <= r.setdefault("uex_updated", r["updated"]):
                 continue
             if s["action"] == "SELLS":           # shop sells to you
-                r.update(buy=s["price"], stock=s["quantity"])
+                full = s.get("saturation")
+                r.update(buy=s["price"], stock=s["quantity"],
+                         level=min(7, int(full * 7) + 1) if isinstance(full, (int, float)) else 0)
             else:                                # shop buys from you
                 r.update(sell=s["price"], demand=s["quantity"])
             r.update(updated=max(r["updated"], s["updated"]), source="SC Trade Tools")

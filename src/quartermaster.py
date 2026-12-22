@@ -9,13 +9,15 @@ page stops it. Running it again while it's running just opens the window again.
 
   quartermaster.py [--port N] [--no-window | --background]
   quartermaster.py --screen [FLIGHT | NAV | MISSIONS | COMBAT | MINING | SALVAGE | NEXT | QUIT]
+  quartermaster.py --terminal
 
 --no-window starts the server only and prints its address (for testing, or to open it in any browser).
 --background starts it with no window, for starting at login: it follows the game (game_companion.py),
 and running it again the usual way opens the window. Does nothing if it's already running.
 --screen opens the cockpit data screen (screen.py) full screen on a small monitor, starting the app without
 its main window if it isn't running. With a page name it only switches the screen to that page (the Stream
-Deck's keys); QUIT closes it."""
+Deck's keys); QUIT closes it.
+--terminal takes a screenshot of the commodity terminal you're at and reads its prices (terminal_shot.py)."""
 
 import contextlib
 import json
@@ -110,6 +112,9 @@ def screen_command(args):
 
 def main():
     args = sys.argv[1:]
+    if "--terminal" in args:
+        import terminal_shot
+        sys.exit(0 if terminal_shot.take(running()) else 1)
     port = int(args[args.index("--port") + 1]) if "--port" in args else 0
     show_screen = "--screen" in args
     if show_screen:

@@ -285,10 +285,35 @@ def rsi(u, path, req):
     raise ValueError(f"fake RSI has no {path}")
 
 
+REPORTS = []         # what's been sent to the pretend UEX: (method, path, body)
+
+
+def uex_reports(path, req):
+    """UEX's data_submit and the rest: takes the keys "good-token" and "good-secret"."""
+    head = {k.lower(): v for k, v in req.header_items()}
+    body = json.loads(req.data) if req.data else None
+    REPORTS.append((req.get_method(), path, body))
+    if head.get("secret-key") not in ("good-secret", "no-runner"):
+        return {"status": "invalid_secret_key"}
+    if path.endswith("/user/"):
+        return {"status": "ok", "data": {"username": "x", "is_datarunner": int(head["secret-key"] == "good-secret"), "is_datarunner_banned": 0}}
+    if head.get("authorization") != "Bearer good-token":
+        return {"status": "not_allowed", "http_code": 403, "message": "Sorry."}
+    if path.endswith("/data_submit"):
+        if not body.get("screenshot"):
+            return {"status": "screenshot_required"}
+        return {"status": "ok", "data": {"ids_reports": ["77" if body["is_production"] else "0"], "date_added": body["date_added"]}}
+    if "/data_info/id/" in path:
+        return {"status": "ok", "data": [{"id": 77, "is_owner": 0, "status": "declined", "date_added": 1}, {"id": 77, "is_owner": 1, "status": "pending", "date_added": 2}]}
+    return {"status": "ok", "data": []}
+
+
 def respond(url, req=None):
     u = urllib.parse.unquote(url)
     path = urllib.parse.urlparse(u).path
     q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
+    if "uexcorp.uk" in u:          # reports to UEX (uex_report.py)
+        return uex_reports(path, req)
     if "uexcorp.space" in u:
         ep = path.rsplit("/", 1)[-1]
         if ep == "terminals":

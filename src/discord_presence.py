@@ -1,12 +1,12 @@
 """Discord status: your ship and where you are on your Discord profile while Star Citizen runs, as
-"Playing Verse Quartermaster", with how long you've been in.
+"Playing Star Citizen", with how long you've been in.
 
 It talks to the Discord app on this PC through its local pipe (\\\\.\\pipe\\discord-ipc-0 to 9; on
 Linux the discord-ipc socket in the runtime folder, where the Flatpak has its own), the
 way games do, so nothing is sent anywhere by this app itself and there's nothing to install. Discord
 shows a status only for an app registered in its Developer Portal: APP_ID is that app's Application
-ID (public, not a secret), and the name the app was given there is what the profile says you're
-playing. A different one can be set as "discord_app_id" under "game" in config.json.
+ID (public, not a secret). The profile would say you're playing that app, so each status sends
+GAME as its name instead. A different one can be set as "discord_app_id" under "game" in config.json.
 
 A status is set only while there's something to show, and cleared when the game closes or the
 switch is turned off. If Discord isn't running it tries again every RETRY_S, quietly."""
@@ -19,6 +19,7 @@ import time
 import uuid
 
 APP_ID = "1580530851450585100"  # the registered "Verse Quartermaster" app's Application ID
+GAME = "Star Citizen"        # what the profile says you're playing, in place of the app's own name
 RETRY_S = 30
 IMAGE = "vq"                # the app's Rich Presence art asset: Verse Quartermaster's icon
 # A ship badge (the app's "ship_<maker>" art assets: a ship in the maker's colour)
@@ -108,13 +109,13 @@ class Presence:
     def show(self, details, state=None, start=None, ship_first=False, ship=None):
         """Set the status: details (first line), state (second line), start (epoch seconds, for the
         "elapsed" clock). ship_first: member lists say "Playing <details>" (the ship) rather than
-        "Playing <app name>". ship: the ship's name, for its maker's badge. Only sent when it changes."""
+        "Playing Star Citizen". ship: the ship's name, for its maker's badge. Only sent when it changes."""
         assets = {"large_image": IMAGE, "large_text": "Verse Quartermaster"}
         if ship:
             maker = ship.split(" ")[0]
             key = BADGES.get(maker.lower())
             assets |= {"small_image": f"ship_{key}" if key else "ship", "small_text": ship}
-        activity = {"details": details[:128], "assets": assets,
+        activity = {"name": GAME, "details": details[:128], "assets": assets,
                     "status_display_type": DETAILS if ship_first else NAME}
         if state:
             activity["state"] = state[:128]
@@ -146,7 +147,7 @@ class Presence:
 
 def status_lines(ship, crew_of, location, system):
     """(details, state, ship_first) for a game session: the ship you're in (member lists then say
-    "Playing RSI Constellation Phoenix"), or "On foot" (they say "Playing Verse Quartermaster"), then where.
+    "Playing RSI Constellation Phoenix"), or "On foot" (they say "Playing Star Citizen"), then where.
     Crewing someone else's ship says so on the second line."""
     where = location or ""
     if system and system not in where:

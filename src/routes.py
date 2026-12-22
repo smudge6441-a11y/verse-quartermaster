@@ -2,6 +2,8 @@
 the ship's cargo, the budget and the stock/demand reported at each end."""
 
 import time
+
+import stock
 from dataclasses import dataclass, field
 
 SORTS = {"profit": "Most profit per trip",
@@ -24,6 +26,8 @@ class Options:
     illegal: bool = False
     volatile: bool = False
     max_age_days: float = 14
+    stocked: bool = False                       # only from places reported at least half full
+    careful: bool = False                       # count on less of the stock the older its report is
     sort: str = "profit"
     limit: int = 300
 
@@ -82,7 +86,7 @@ def _all(d, o):
     if not o.scu:
         return [], {}   # no hold to fill (no ship picked): no routes, and nothing to carry on with
 
-    buys, sells = [], {}
+    buys, sells, marked = [], {}, stock.marks()
     for p in d.prices:
         if p["updated"] < cutoff:
             continue
@@ -90,7 +94,8 @@ def _all(d, o):
         if (c["illegal"] and not o.illegal) or (c["volatile"] and not o.volatile) or not _box_ok(t, o.boxes):
             continue
         # Stock 0 is out of stock: UEX only reports 0 SCU with its "out of stock" level
-        if p["buy"] > 0 and p["stock"] > 0 and (o.loading == "any" or t["auto_load"]):
+        if (p["buy"] > 0 and p["stock"] > 0 and (o.loading == "any" or t["auto_load"]) and not stock.empty(p, marked)
+                and not (o.stocked and 0 < (p.get("level") or 0) < stock.GOOD)):
             buys.append(p)
         if p["sell"] > 0 and (o.loading != "both" or t["auto_load"]):
             sells.setdefault(p["commodity"], []).append(p)
@@ -107,7 +112,7 @@ def _all(d, o):
             caps = [(o.scu, "cargo")]
             if o.budget:
                 caps.append((o.budget // b["buy"], "budget"))
-            caps.append((b["stock"], "stock"))
+            caps.append((stock.count_on(b) if o.careful else b["stock"], "stock"))
             if s["demand"] > 0:
                 caps.append((s["demand"], "demand"))
             scu, why = min(caps, key=lambda c: c[0])

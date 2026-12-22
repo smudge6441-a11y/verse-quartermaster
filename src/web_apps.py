@@ -129,7 +129,8 @@ class TradeView(View):
             at = [str(h.get("display_name") or "").lower() for h in f["actor"]["state"]["location"]["hierarchy"]]
         except (KeyError, TypeError, AttributeError):
             return ""
-        names = {st["name"].lower(): k for k, st in getattr(self, "stations", {}).items()}
+        # the game's Checkmate is UEX's "Checkmate Station"
+        names = {n: k for k, st in getattr(self, "stations", {}).items() for n in (st["name"].lower().removesuffix(" station"), st["name"].lower())}
         return next((names[a] for a in reversed(at) if a in names), "")
 
     def options(self):

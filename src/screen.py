@@ -587,7 +587,7 @@ class Screen:
             return False
         n = len(frames)
         self.out.append(["img", x, y, size[0], size[1], f"/api/screen/holo?w={size[0]}&h={size[1]}"
-                         f"&k={re.sub(r'[^A-Za-z0-9_]', '', m['id'] or m['name'])}{self.theme()[0][1:]}&n={n}&v={holo.WIRE_VERSION}",
+                         f"&k={re.sub(r'[^A-Za-z0-9_]', '', m['id'] or m['name'])}{self.theme()[0][1:]}&n={n}&v=s{holo.STYLE_VERSION}",
                          n, holo.SWAY_SECONDS])
         return True
 

@@ -124,6 +124,20 @@ check((v.here()["terminals"], len(v.routes)), ([], 1), "anywhere, out in space")
 web_apps.LIVE.frame = lambda: None
 check(v.here()["terminals"], [], "and with the game shut")
 
+# a Pyro terminal's price, made up from its digits' shapes: the sign, 2 digits, a comma, 3 digits and "/SCU"
+import shop_reader         # noqa: E402
+from PIL import Image, ImageDraw        # noqa: E402
+P = 27
+strip = Image.new("L", (round(10.52 * P) + 40, 90), 20)
+draw = ImageDraw.Draw(strip)
+draw.rectangle((20, 25, 20 + 32, 55), outline=255, width=3)
+right = 20 + 10.52 * P
+for k, ch in zip((5, 4, 3, 2, 1), "36840"):
+    glyph = Image.frombytes("L", (10, 14), bytes(int(c, 16) * 17 for c in shop_reader.DIGITS[ch])).resize((P, 36))
+    strip.paste(glyph, (round(right - 3.73 * P - k * P - (.37 * P if k > 3 else 0)), 25))
+draw.rectangle((round(right - 3.4 * P), 25, round(right) - 1, 60), outline=255, width=3)
+check(shop_reader._orange_price(strip, (0, 0, *strip.size)), (36840, True), "a Pyro price, by its digits' shapes")
+
 # --terminal, with a pretend screenshot tool
 import terminal_shot        # noqa: E402
 notes = []

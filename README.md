@@ -169,7 +169,8 @@ notification says how many prices it read. The station is filled in for you when
 It needs Tesseract and Pillow, and one of these to take the picture: `spectacle` (KDE), `grim` (Sway,
 Hyprland), `gnome-screenshot`, `xfce4-screenshooter` or `scrot`. If your desktop has none of them, save a
 screenshot to `~/Pictures/Screenshots/UEX` yourself and it's read when you open **UEX…**. So far it's been used
-with KDE's Spectacle on a 5120x1440 screen; if it misses things on yours, open an issue with the picture.
+with KDE's Spectacle on a 5120x1440 screen, at Stanton's blue terminals and Pyro's orange ones. If it misses
+things on yours, open an issue with the picture.
 
 **UEX…** at the top of the app shows what it read beside the picture. Lines it isn't sure of are marked. Correct or
 untick what you like, then press *Send*. Nothing is sent before that. You need a UEX account that's a Datarunner's,

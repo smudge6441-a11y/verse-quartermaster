@@ -1,5 +1,5 @@
-"""The ship you're in, from its real 3D model: a glowing see-through wireframe for the data screen, like the
-game's own shield display (Wire), and a lit, solid hull for the hangar's cards (render).
+"""The ship you're in: its real 3D model as a lit, solid hull (smooth surfaces, shadows in the gaps, crisp
+panel edges, blue canopy), outlined and lit from the side in the screen's colour.
 
 Ship data and models come from FleetYards' public API (api.fleetyards.net): the model list is fetched
 once a week, and each ship's hologram model (a small glTF file) once, all cached in
@@ -42,8 +42,6 @@ STYLE_VERSION = 8    # bump when the look changes, so saved frames are made agai
 SWAY_DEG = 22        # how far it swings each way (0: still)
 SWAY_SECONDS = 12    # one full swing, there and back
 PITCH_DEG = 52       # how far above the ship we look from (90: straight down)
-WIRE_PITCH_DEG = 33  # the same for the wireframe: as the shields round it are seen (Screen.SEEN)
-WIRE_VERSION = 1     # bump when the wireframe's look changes
 
 
 def _get(url, timeout=60):
@@ -250,7 +248,7 @@ class Ships:
         try:
             _low_priority()
             # made before? one strip of frames per ship, colour and size
-            strip = os.path.join(CACHE, "frames", "wire{}_{}_{}_{}x{}.png".format(WIRE_VERSION,
+            strip = os.path.join(CACHE, "frames", "v{}_{}_{}_{}x{}.png".format(STYLE_VERSION,
                 re.sub(r"\W", "_", ship["id"] or ship["name"]), accent.lstrip("#"), *size))
             if os.path.exists(strip):
                 im = Image.open(strip)
@@ -263,12 +261,10 @@ class Ships:
                 parts = self._model(ship)
                 if parts:
                     # the first frame is shown as soon as it's drawn; the swing follows when every frame is done
-                    wire = Wire(parts, size)
-                    del parts
-                    frames = [wire.frame(sway(0)[0], accent)]
+                    frames = [render(parts, *sway(0), size, accent)]
                     if SWAY_DEG:
                         self._jobs[key] = list(frames)
-                        frames += [wire.frame(sway(i)[0], accent) for i in range(1, FRAMES)]
+                        frames += [render(parts, *sway(i), size, accent) for i in range(1, FRAMES)]
             if frames is None and np is not None and ship.get("top"):
                 frames = [top_view(self._file(ship, "top", ".webp"), size, accent)]
             if frames:
@@ -431,80 +427,6 @@ def render(parts, yaw, pitch, size, accent, ss=4):
     glow.putalpha(im.getchannel("A").filter(ImageFilter.GaussianBlur(5)).point(lambda x: int(x * 0.22)))
     glow.alpha_composite(im)
     return glow
-
-
-class Wire:
-    """The ship as the game's own shield display draws it: a see-through glowing wireframe. Every panel edge is a
-    line, near and far alike, over a faint glass skin. The model is turned into points once; a frame only turns
-    them and adds up the light, so a whole swing takes little longer than one picture."""
-    SS = 3
-    MOST = 2_500_000        # points, at most, for the lines and for the skin
-
-    def __init__(self, parts, size):
-        self.size, rnd = size, np.random.default_rng(1)
-        c = (np.min([p.min(0) for p, *_ in parts], 0) + np.max([p.max(0) for p, *_ in parts], 0)) / 2
-        self.corners = np.concatenate([p[::max(1, len(p) // 20000)] - c for p, *_ in parts])
-        T = np.concatenate([(p - c)[f] for p, _, f, _ in parts]).astype(np.float32)         # triangles, x 3 corners
-        fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
-        area = np.linalg.norm(fn, axis=1)
-        T, fn, area = T[area > 1e-10], fn[area > 1e-10], area[area > 1e-10]
-        fn /= area[:, None]
-        px = np.ptp(self.corners, 0).max() / (max(size) * self.SS * 0.9)        # about one pixel, in the model's units
-        # the edges worth a line: open ones, and folds between two panels
-        near = np.round(T.reshape(-1, 3) / (px * 0.05)).astype(np.int64)
-        _, ids = np.unique(near, axis=0, return_inverse=True)
-        ids = ids.reshape(-1, 3)
-        e = np.sort(np.concatenate([ids[:, [0, 1]], ids[:, [1, 2]], ids[:, [2, 0]]]), 1)
-        ends = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
-        face = np.tile(np.arange(len(T)), 3)
-        k = e[:, 0] * (ids.max() + 1) + e[:, 1]
-        o = np.argsort(k, kind="stable")
-        k, ends, face = k[o], ends[o], face[o]
-        first = np.flatnonzero(np.r_[True, k[1:] != k[:-1]])
-        many = np.diff(np.r_[first, len(k)])
-        fold = np.where(many > 1, 1 - (fn[face[first]] * fn[face[np.minimum(first + 1, len(k) - 1)]]).sum(1), 1.0)
-        keep = fold > 0.06      # sharper than about 20 degrees
-        a, b, w = ends[first[keep], 0], ends[first[keep], 1], np.clip(fold[keep] * 1.6, 0.25, 1)
-        n = np.maximum(1, np.ceil(np.linalg.norm(b - a, axis=1) / (px * 0.7))).astype(np.int64)
-        if n.sum() > self.MOST:
-            n = np.maximum(1, n * self.MOST // n.sum())
-        i = np.repeat(np.arange(len(n)), n)
-        t = ((np.arange(len(i)) - np.repeat(np.cumsum(n) - n, n) + 0.5) / n[i])[:, None].astype(np.float32)
-        self.line, self.line_w = a[i] + (b - a)[i] * t, w[i].astype(np.float32)
-        # the skin: points spread evenly over it, brightest where it's seen edge on
-        m = int(min(self.MOST, max(200_000, area.sum() / 2 / px ** 2 * 1.5)))
-        i = np.minimum(np.searchsorted(np.cumsum(area) / area.sum(), rnd.random(m)), len(area) - 1)
-        u, v = rnd.random((2, m, 1), dtype=np.float32)
-        u, v = np.where(u + v > 1, 1 - u, u), np.where(u + v > 1, 1 - v, v)
-        self.skin, self.skin_n = T[i, 0] + (T[i, 1] - T[i, 0]) * u + (T[i, 2] - T[i, 0]) * v, fn[i].astype(np.float32)
-        self.expose = None
-
-    def frame(self, yaw, accent):
-        ss, (w, h) = self.SS, self.size
-        W, H, R = w * ss, h * ss, _rot(yaw, math.pi + math.radians(WIRE_PITCH_DEG)).T
-        q = self.corners @ R
-        lo, hi = q.min(0), q.max(0)
-        span, mid = max((hi[0] - lo[0]) / (W * 0.90), (hi[1] - lo[1]) / (H * 0.92)), (lo + hi) / 2
-
-        def light(pts, much):
-            v = pts @ R
-            x, y = ((v[:, 0] - mid[0]) / span + W / 2).astype(np.int64), ((v[:, 1] - mid[1]) / span + H / 2).astype(np.int64)
-            ok = (x >= 0) & (x < W) & (y >= 0) & (y < H)
-            far = (v[:, 2] - lo[2]) / (hi[2] - lo[2] + 1e-9)
-            sums = np.bincount(y[ok] * W + x[ok], (much * (1 - 0.55 * far))[ok], W * H).reshape(H, W)
-            return sums.reshape(h, ss, w, ss).mean((1, 3))
-        lines = light(self.line, self.line_w)
-        skin = light(self.skin, (1 - np.abs(self.skin_n @ R[:, 2])) ** 2 + 0.12)
-        if self.expose is None:         # as bright for a big, detailed ship as for a small one, and steady over the swing
-            self.expose = [1 / max(1e-6, np.percentile(x[x > 0], p)) if (x > 0).any() else 1 for x, p in ((lines, 88), (skin, 90))]
-        v = 1 - np.exp(-(1.5 * lines * self.expose[0] + 0.38 * skin * self.expose[1]))
-        a = _hex(accent).astype(np.float64)
-        rgb = a + (1 - a) * np.clip(v * 1.5, 0, 1)[..., None]          # white where it's brightest
-        im = Image.fromarray((np.dstack([rgb, np.clip(v * 1.08, 0, 1)]) * 255).astype(np.uint8), "RGBA")
-        glow = Image.new("RGBA", self.size, accent)
-        glow.putalpha(im.getchannel("A").filter(ImageFilter.GaussianBlur(4)).point(lambda x: int(x * 0.3)))
-        glow.alpha_composite(im)
-        return glow
 
 
 def in_color(path, size, accent):

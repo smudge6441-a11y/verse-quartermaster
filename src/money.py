@@ -86,14 +86,14 @@ def lands(pad, where, mark=None):
         return False, f"you marked it: no {mark} ships"
     if not where:
         return None, "not known"
-    if where["dock"] and PAD_SIZES.index(pad) >= PAD_SIZES.index("L"):
-        return True, "docking port"
     pads = where["pads"]
+    big = [p for p in pads or [] if PAD_SIZES.index(p) >= PAD_SIZES.index(pad)]
+    if big:         # a hangar or pad first: it's easier to unload in than at a docking port
+        return True, f"{min(big, key=PAD_SIZES.index)} pad"
+    if where["dock"] and PAD_SIZES.index(pad) >= PAD_SIZES.index("L"):
+        return True, "docking port only"
     if pads is None:
         return (True, "docking port") if where["dock"] else (None, "not known")
-    big = [p for p in pads if PAD_SIZES.index(p) >= PAD_SIZES.index(pad)]
-    if big:
-        return True, f"{min(big, key=PAD_SIZES.index)} pad"
     return False, f"pads up to {max(pads, key=PAD_SIZES.index)}" + ("" if where["dock"] else ", no docking port")
 
 

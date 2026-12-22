@@ -1,0 +1,107 @@
+"""The cargo record when the game turns a sale down, and both log readers when the game replaces its log:
+python tests/test_cargo_ledger.py"""
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+os.environ["HOME"] = tempfile.mkdtemp(prefix="vq-home-")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
+import gamelog as g          # noqa: E402
+import sc_telemetry          # noqa: E402
+import sclog                 # noqa: E402
+
+fails = 0
+
+
+def check(ok, what):
+    global fails
+    fails += not ok
+    print("ok  " if ok else "FAIL", what)
+
+
+GUID = "0a1b2c3d-0000-0000-0000-000000000001"
+SELL = ("<2026-12-20T10:00:{:02}.000Z> <CEntityComponentCommodityUIProvider::SendCommoditySellRequest> shopName[TDD] "
+        "amount[{}] resourceGUID[" + GUID + "] quantity[{}]")
+FAILED = "<2026-12-20T10:00:{:02}.000Z> <X> Commodity Transaction Response Error type[Selling]"
+s = g.Session()
+led = g.CargoLedger()
+led.apply("LIVE", [("2026-12-20T09:00:00.000", "buy", GUID, 10.0, 1000.0, 100.0, "TDD", "A"),
+                   ("2026-12-20T09:01:00.000", "buy", GUID, 5.0, 750.0, 150.0, "TDD", "B")])
+before = {k: (v["scu"], v["cost"]) for k, v in led.lots("LIVE").items()}
+held = lambda: {k: (round(v["scu"], 6), round(v["cost"], 6)) for k, v in led.lots("LIVE").items()}     # noqa: E731
+
+
+def feed(*lines):
+    for ln in lines:
+        s.feed(ln)
+    events, s.cargo_events[:] = list(s.cargo_events), []
+    led.apply("LIVE", events)
+    return events
+
+
+sold = feed(SELL.format(1, 2000, 12))
+check(len(held()) == 1 and s.earned == 2000, "a sale comes out of both lots")
+no = feed(FAILED.format(2))
+check(held() == before and s.earned == 0, f"turned down after it was counted: the cargo is back {held()}")
+check(not [t for t in led.data["LIVE"]["trades"] if t["side"] == "sell"], "and it's not among your trades")
+led.apply("LIVE", sold + no)
+check(held() == before, "the same log lines again change nothing")
+feed(SELL.format(3, 500, 4), FAILED.format(4))
+check(held() == before, "both lines read at once")
+feed(FAILED.format(5))
+check(held() == before and s.earned == 0, "an error with no sale before it changes nothing")
+feed(SELL.format(6, 500, 4))
+check(sum(v[0] for v in held().values()) == 11, "a sale that goes through stays sold")
+
+# writing the record fails once: nothing is lost, and it's written later
+save, led.save = led.save, lambda: (_ for _ in ()).throw(OSError("disk full"))
+led.apply("LIVE", [("2026-12-20T11:00:00.000", "buy", GUID, 3.0, 300.0, 100.0, "TDD", "C")])
+led.save = save
+check(g.CargoLedger().lots("LIVE").get(GUID + "|C") is None and led.lots("LIVE")[GUID + "|C"]["scu"] == 3, "not written yet, but kept")
+led.flush()
+check(g.CargoLedger().lots("LIVE")[GUID + "|C"]["scu"] == 3, "and written the next time")
+import game_live             # noqa: E402
+check(game_live.remove_cargo(f"LIVE|{GUID}|C") and GUID + "|C" not in led.lots("LIVE"), "a lot taken off on the page is gone")
+
+# the patch's totals: only LIVE's money, and a reset during a session
+import datetime as dt        # noqa: E402
+import game_companion as gc  # noqa: E402
+
+
+class Cfg(dict):
+    def save(self):
+        pass
+
+
+c = gc.Companion(Cfg(game={"enabled": True}), None)
+c.session.version, c.session.start = "5.0", dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=1)
+c.money_key, c.money_now = "LIVE/now", (100, 10)
+c.money_hist = {"LIVE/a": {"version": "5.0", "income": 1000, "spent": 50, "end": "2026"},
+                "PTU/b": {"version": "5.0", "income": 9_000_000, "spent": 1, "end": "2026"}}
+check(c.money_totals() == (1100, 60, 100), f"PTU money isn't in LIVE's totals {c.money_totals()}")
+c.session.deaths = 2
+c.reset_patch()
+check(c.patch_now()["deaths"] == 0 and c.money_totals() is None, "a reset starts from nothing")
+c.session.deaths, c.money_now = 3, (150, 30)
+check(c.patch_now()["deaths"] == 1 and c.money_totals() == (50, 20, 50), f"what comes after it counts {c.money_totals()}")
+
+# the game moves Game.log away and starts one that's already longer than what was read
+with tempfile.TemporaryDirectory() as tmp:
+    log = Path(tmp, "Game.log")
+    line = "<GameTelemetry> Local services server is running on 127.0.0.1:{}\n"
+    log.write_text(line.format(2942))
+    find = sc_telemetry.AddressFinder(str(log))
+    state = type("S", (), {"resets": 0, "lines": None, "feed": lambda self, ln: self.lines.append(ln),
+                           "reset": lambda self: (setattr(self, "resets", self.resets + 1), self.lines.clear())})()
+    state.lines = []
+    tail = sclog.LogTail(str(log), state, follow=False)
+    tail.poll()
+    check(find() == "127.0.0.1:2942" and find() == "127.0.0.1:2942" and not state.resets, "the first log read")
+    log.rename(Path(tmp, "old.log"))
+    log.write_text(line.format(3000) + "more\n" * 50)
+    tail.poll()
+    check(find() == "127.0.0.1:3000", "telemetry's address comes from the new log")
+    check(state.resets == 1 and "3000" in state.lines[0], "the data screen reads the new log from its start")
+print("\nAll passed." if not fails else f"\n{fails} FAILED")
+sys.exit(1 if fails else 0)

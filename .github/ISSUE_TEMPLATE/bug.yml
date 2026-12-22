@@ -1,0 +1,52 @@
+name: Something's wrong
+description: The app crashed, showed the wrong thing or didn't do what you expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Quartermaster version
+      description: It's in the bottom line of the app.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distro and desktop
+      placeholder: Bazzite, KDE Plasma
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser it opens in
+      placeholder: Chrome, Flatpak
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      description: What `python3 --version` prints.
+  - type: dropdown
+    id: game
+    attributes:
+      label: Was the game running
+      options:
+        - "No"
+        - "Yes, LIVE"
+        - "Yes, PTU or EPTU"
+  - type: textarea
+    id: output
+    attributes:
+      label: What it printed
+      description: >-
+        If you can, start it with `python3 verse-quartermaster.pyz` in a terminal and paste what it prints. Check it
+        for your player name and take out anything you don't want to share. Never post your telemetry passphrase.
+      render: text

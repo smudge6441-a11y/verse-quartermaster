@@ -1,0 +1,362 @@
+{
+ "about": "Aaron Halo (Stanton) for the Precision jump calculator. Anchor positions in metres from Stanton's star (stations at their planet's centre), as read in game on patch 4.10.3: route method and data by Jordessey, via VerseBase (verse-base.com/precision-jump.html). Band radii in km from the star: survey by cstone.space. All of it can change with a patch: check in game.",
+ "beltHalfHeightKm": 5000,
+ "envelopeKm": [
+  19597600,
+  21392800
+ ],
+ "anchors": [
+  {
+   "name": "Ita",
+   "group": "Moons",
+   "x": 12830194715.812735,
+   "y": 114913608.600053,
+   "z": 0
+  },
+  {
+   "name": "Hurston",
+   "group": "Planets",
+   "x": 12850457093,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "name": "Calliope",
+   "group": "Moons",
+   "x": 22398369308.247227,
+   "y": 37168840679.01129,
+   "z": 0
+  },
+  {
+   "name": "Daymar",
+   "group": "Moons",
+   "x": -18930539539.53483,
+   "y": -2610158765.498556,
+   "z": 0
+  },
+  {
+   "name": "Arial",
+   "group": "Moons",
+   "x": 12892673308.86082,
+   "y": -31476128.840109,
+   "z": 0
+  },
+  {
+   "name": "Euterpe",
+   "group": "Moons",
+   "x": 22488109735.701077,
+   "y": 37081123564.67918,
+   "z": 0
+  },
+  {
+   "name": "ArcCorp",
+   "group": "Planets",
+   "x": 18587664739.85602,
+   "y": -22151916920.3126,
+   "z": 0
+  },
+  {
+   "name": "microTech",
+   "group": "Planets",
+   "x": 22462085252.484795,
+   "y": 37185744964.8301,
+   "z": 0
+  },
+  {
+   "name": "Aberdeen",
+   "group": "Moons",
+   "x": 12905757636.431002,
+   "y": 40955550.560376,
+   "z": 0
+  },
+  {
+   "name": "Wala",
+   "group": "Moons",
+   "x": 18379649309.867424,
+   "y": -22000466768.038277,
+   "z": 0
+  },
+  {
+   "name": "Yela",
+   "group": "Moons",
+   "x": -19022916798.927376,
+   "y": -2613996151.998472,
+   "z": 0
+  },
+  {
+   "name": "Clio",
+   "group": "Moons",
+   "x": 22476728220.510056,
+   "y": 37091020074.37551,
+   "z": 0
+  },
+  {
+   "name": "Crusader",
+   "group": "Planets",
+   "x": -18962176000,
+   "y": -2664959999.999996,
+   "z": 0
+  },
+  {
+   "name": "Cellin",
+   "group": "Moons",
+   "x": -18987611119.23337,
+   "y": -2709009660.70514,
+   "z": 0
+  },
+  {
+   "name": "Lyria",
+   "group": "Moons",
+   "x": 18703607171.55599,
+   "y": -22121650133.86418,
+   "z": 0
+  },
+  {
+   "name": "Magda",
+   "group": "Moons",
+   "x": 12792686359.418285,
+   "y": -74464580.982047,
+   "z": 0
+  },
+  {
+   "name": "MIC-L3",
+   "group": "Lagrange points",
+   "x": -22457170265.786125,
+   "y": -37187612395.6401,
+   "z": 0
+  },
+  {
+   "name": "ARC-L1",
+   "group": "Lagrange points",
+   "x": 16729134637.384644,
+   "y": -19937006924.891357,
+   "z": 8076.625
+  },
+  {
+   "name": "HUR-L2",
+   "group": "Lagrange points",
+   "x": 14135502848,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "name": "MIC-L2",
+   "group": "Lagrange points",
+   "x": 24708827153.475586,
+   "y": 40905202459.222755,
+   "z": -0.050088
+  },
+  {
+   "name": "HUR-L5",
+   "group": "Lagrange points",
+   "x": 6425227776,
+   "y": -11128823808,
+   "z": 0
+  },
+  {
+   "name": "ARC-L2",
+   "group": "Lagrange points",
+   "x": 20446718503.390137,
+   "y": -24367450990.706055,
+   "z": 8076.625
+  },
+  {
+   "name": "MIC-L5",
+   "group": "Lagrange points",
+   "x": 43435204288.21857,
+   "y": -851406955.90843,
+   "z": 0
+  },
+  {
+   "name": "CRU-L5",
+   "group": "Lagrange points",
+   "x": -11789008988.260246,
+   "y": 15089246106.763807,
+   "z": 0
+  },
+  {
+   "name": "ARC-L3",
+   "group": "Lagrange points",
+   "x": -25043446883.50293,
+   "y": 14458841787.628052,
+   "z": 8076.625
+  },
+  {
+   "name": "CRU-L4",
+   "group": "Lagrange points",
+   "x": -7173168639.999996,
+   "y": -17754204160.000004,
+   "z": 0
+  },
+  {
+   "name": "CRU-L1",
+   "group": "Lagrange points",
+   "x": -17065957375.999998,
+   "y": -2398463999.999994,
+   "z": 0
+  },
+  {
+   "name": "ARC-L5",
+   "group": "Lagrange points",
+   "x": -9890422516.169678,
+   "y": -27173732225.140015,
+   "z": 8076.625
+  },
+  {
+   "name": "HUR-L3",
+   "group": "Lagrange points",
+   "x": -12850457600,
+   "y": -1123.422729,
+   "z": 0
+  },
+  {
+   "name": "HUR-L4",
+   "group": "Lagrange points",
+   "x": 6425228288,
+   "y": 11128823808,
+   "z": 0
+  },
+  {
+   "name": "MIC-L1",
+   "group": "Lagrange points",
+   "x": 20215824238.186035,
+   "y": 33467065007.614746,
+   "z": 0
+  },
+  {
+   "name": "MIC-L4",
+   "group": "Lagrange points",
+   "x": -20971933230.165882,
+   "y": 38045504032.01936,
+   "z": 0
+  },
+  {
+   "name": "CRU-L3",
+   "group": "Lagrange points",
+   "x": 18962164826.094032,
+   "y": 2664965040.501728,
+   "z": 0
+  },
+  {
+   "name": "CRU-L2",
+   "group": "Lagrange points",
+   "x": -20858376485.43327,
+   "y": -2931474402.05844,
+   "z": 0
+  },
+  {
+   "name": "ARC-L4",
+   "group": "Lagrange points",
+   "x": 28478354915.65576,
+   "y": 5021502482.911743,
+   "z": 8076.625
+  },
+  {
+   "name": "HUR-L1",
+   "group": "Lagrange points",
+   "x": 11565411328,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "name": "Everus Harbor",
+   "group": "Stations",
+   "x": 12850457093,
+   "y": 0,
+   "z": 0
+  },
+  {
+   "name": "Seraphim Station",
+   "group": "Stations",
+   "x": -18962176000,
+   "y": -2664959999.999996,
+   "z": 0
+  },
+  {
+   "name": "Baijini Point",
+   "group": "Stations",
+   "x": 18587664739.85602,
+   "y": -22151916920.3126,
+   "z": 0
+  },
+  {
+   "name": "Port Tressler",
+   "group": "Stations",
+   "x": 22462085252.484795,
+   "y": 37185744964.8301,
+   "z": 0
+  }
+ ],
+ "bands": [
+  {
+   "name": "Band 1",
+   "peak": 19702000,
+   "inner": 19673000,
+   "outer": 19715000,
+   "density": "low"
+  },
+  {
+   "name": "Band 2",
+   "peak": 19857000,
+   "inner": 19815000,
+   "outer": 19914000,
+   "density": "medium-low"
+  },
+  {
+   "name": "Band 3",
+   "peak": 19995000,
+   "inner": 19914000,
+   "outer": 20071000,
+   "density": "medium"
+  },
+  {
+   "name": "Band 4",
+   "peak": 20168000,
+   "inner": 20129000,
+   "outer": 20230000,
+   "density": "medium-low"
+  },
+  {
+   "name": "Band 5",
+   "peak": 20320000,
+   "inner": 20230000,
+   "outer": 20407000,
+   "density": "high"
+  },
+  {
+   "name": "Band 6",
+   "peak": 20447000,
+   "inner": 20407000,
+   "outer": 20514000,
+   "density": "medium"
+  },
+  {
+   "name": "Band 7",
+   "peak": 20662000,
+   "inner": 20514000,
+   "outer": 20750000,
+   "density": "medium"
+  },
+  {
+   "name": "Band 8",
+   "peak": 20881000,
+   "inner": 20793000,
+   "outer": 20968000,
+   "density": "low"
+  },
+  {
+   "name": "Band 9",
+   "peak": 21082000,
+   "inner": 21046000,
+   "outer": 21132000,
+   "density": "low"
+  },
+  {
+   "name": "Band 10",
+   "peak": 21207000,
+   "inner": 21159000,
+   "outer": 21299000,
+   "density": "medium"
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+/* The power-on sweep over a page as its window opens: a hull is drawn, a scan line passes, and the cover
+   splits away. CSS only, so nothing can leave it up; it never takes a click. Not with reduced motion, and
+   once per window (html.noboot, set in the page's head). */
+#boot {
+  position: absolute; inset: 0; z-index: 200; pointer-events: none; overflow: hidden; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 18px; animation: boot-gone 0s 1.5s forwards;
+}
+#boot::before, #boot::after {      /* the cover's two halves */
+  content: ""; position: absolute; left: 0; right: 0; height: 50.5%; z-index: -1; background: #070b11;
+}
+#boot::before { top: 0; border-bottom: 2px solid #a8dcff; animation: boot-up .4s 1.1s cubic-bezier(.7, 0, .3, 1) forwards; }
+#boot::after { bottom: 0; border-top: 2px solid #ff4d4d; animation: boot-down .4s 1.1s cubic-bezier(.7, 0, .3, 1) forwards; }
+#boot svg { width: min(36vmin, 300px); fill: none; stroke: #a8dcff; stroke-width: 7; filter: drop-shadow(0 0 10px #a8dcff88); animation: boot-out .2s 1s forwards; }
+#stage #boot svg { width: 210px; }
+#boot path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: boot-draw .75s .05s ease-in-out forwards; }
+#boot path.in { stroke-width: 4; stroke-opacity: .55; animation-delay: .3s; }
+#boot b {
+  font: 600 21px "VQ Barlow", sans-serif; color: #e3ecf6; text-transform: uppercase; letter-spacing: .42em; margin-right: -.42em; white-space: nowrap;
+  animation: boot-text .6s .25s ease-out backwards, boot-out .2s 1s forwards;
+}
+#boot i { position: absolute; left: 0; right: 0; top: 0; height: 90px; opacity: 0; border-bottom: 2px solid #a8dcff;
+  background: linear-gradient(to bottom, transparent, #a8dcff2e); animation: boot-scan .75s .3s ease-in-out; }
+@keyframes boot-draw { to { stroke-dashoffset: 0; } }
+@keyframes boot-text { from { opacity: 0; letter-spacing: .9em; } }
+@keyframes boot-scan { from { opacity: 1; transform: translateY(-90px); } to { opacity: 1; transform: translateY(100vh); } }
+@keyframes boot-out { to { opacity: 0; } }
+@keyframes boot-up { to { transform: translateY(-102%); } }
+@keyframes boot-down { to { transform: translateY(102%); } }
+@keyframes boot-gone { to { visibility: hidden; } }
+.noboot #boot { display: none; }
+@media (prefers-reduced-motion: reduce) { #boot { display: none; } }

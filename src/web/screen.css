@@ -1,0 +1,139 @@
+/* The cockpit data screen (screen.html): Quartermaster's Aegis look on a 1024x600 screen. Always dark, as it
+   sits beside the game. --c-mk and --c-mk2 are the main and trim colours (screen.js sets them from
+   screen.py's AEGIS); the warning colours stay the same. */
+@font-face { font-family: "VQ Barlow"; src: url(fonts/BarlowSemiCondensed-Regular.ttf); font-weight: 400; }
+@font-face { font-family: "VQ Barlow"; src: url(fonts/BarlowSemiCondensed-SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: "VQ Barlow"; src: url(fonts/BarlowSemiCondensed-Bold.ttf); font-weight: 700; }
+@font-face { font-family: "VQ Barlow"; src: url(fonts/BarlowSemiCondensed-ExtraBold.ttf); font-weight: 800; }
+@font-face { font-family: "VQ Mono"; src: url(fonts/FiraCode-Variable.ttf); font-weight: 300 700; }
+:root {
+  --display: "VQ Barlow", "Barlow Semi Condensed", sans-serif;
+  --bar: #070b11;
+  --c-bg: #0b1119;
+  --c-panel: #111a25;
+  --c-panel2: #18232f;
+  --c-head: #152030;
+  --c-line: #26364c;
+  --c-track: #1f2d3f;
+  --c-text: #e3ecf6;
+  --c-dim: #7d8ea5;
+  --c-faint: #56677e;
+  --c-green: #9ad35a;
+  --c-amber: #f2a93a;
+  --c-red: #ff5a4a;
+  --c-purple: #b49cff;
+  --c-gold: #ffd75e;
+  --c-white: #ffffff;
+  --c-mk: #a8dcff;
+  --c-mk2: #ff4d4d;
+  --bk: color-mix(in srgb, var(--acc, var(--c-mk)) 45%, transparent);
+  --chamfer: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+body.mouse { cursor: default; }
+#stage {
+  position: absolute; left: 0; top: 0; width: 1024px; height: 600px; transform-origin: 0 0; overflow: hidden;
+  background: var(--c-bg); color: var(--c-text); font-family: "VQ Barlow", "Barlow Semi Condensed", sans-serif;
+  user-select: none;
+}
+
+/* bottom bar, the only one: pages are changed from the Stream Deck, so there are no tabs. The twin rule is over it */
+footer {
+  position: absolute; left: 0; top: 568px; width: 1024px; height: 32px; background: var(--bar); display: flex; align-items: center;
+  gap: 18px; padding: 0 12px; font-size: 14px; font-weight: 700; letter-spacing: .03em; white-space: nowrap;
+}
+footer::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -5px; height: 5px;
+  background: linear-gradient(to bottom, var(--c-mk) 0 1px, var(--bar) 1px 3px, var(--c-mk2) 3px 5px);
+}
+#foot-left { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+#foot-left::before { content: ""; display: inline-block; width: 26px; height: 10px; margin-right: 9px;
+  background: repeating-linear-gradient(115deg, currentColor 0 4px, transparent 4px 9px); }
+#foot-left.loc::before { background: currentColor; height: 9px; clip-path: polygon(0 0, 100% 0, 50% 100%); width: 10px; }
+#foot-right { display: flex; gap: 18px; }
+#foot-right i { font-style: normal; color: var(--c-dim); font-weight: 400; margin-right: 6px; }
+#afk { color: var(--bar); background: var(--c-amber); padding: 1px 14px; font-size: 13px; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+#lights { display: flex; gap: 10px; font-size: 10.5px; letter-spacing: .06em; }
+#lights span::before {
+  content: ""; display: inline-block; width: 12px; height: 6px; background: currentColor;
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); margin-right: 4px; vertical-align: 1px;
+}
+#clock { font: 600 19px "VQ Mono", monospace; line-height: 1; }
+/* the page's name, for a moment when it's opened */
+#name {
+  position: absolute; left: 50%; top: 240px; transform: translateX(-50%); z-index: 4; pointer-events: none; padding: 12px 60px;
+  font: 600 46px/1.1 var(--display); letter-spacing: .24em; text-indent: .24em; color: var(--c-mk); background: color-mix(in srgb, var(--bar) 90%, transparent);
+  border-left: 0; box-shadow: inset 0 -3px 0 var(--c-mk); clip-path: polygon(26px 0, 100% 0, calc(100% - 26px) 100%, 0 100%);
+}
+
+/* the page: panels, then shapes (svg), then text */
+#draw { position: absolute; inset: 0; pointer-events: none; }
+#draw svg { position: absolute; left: 0; top: 0; }
+/* a plate, its whole edge drawn (the panel is the edge, ::before the face): chamfered top left and bottom right, targeting brackets in the bottom left corner, a faint sensor grid */
+.panel {
+  position: absolute; isolation: isolate; clip-path: var(--chamfer);
+  background: linear-gradient(to right, var(--acc, var(--c-mk)) 2px, color-mix(in srgb, var(--acc, var(--c-mk)) 38%, var(--c-line)) 2px);
+}
+.panel::before {
+  content: ""; position: absolute; inset: 1px 1px 1px 2px; z-index: -1; clip-path: var(--chamfer);
+  background:
+    linear-gradient(var(--bk), var(--bk)) left 5px bottom 5px / 11px 1.5px no-repeat,
+    linear-gradient(var(--bk), var(--bk)) left 5px bottom 5px / 1.5px 11px no-repeat,
+    linear-gradient(#a8dcff07 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, #a8dcff07 1px, transparent 1px) 0 0 / 28px 28px, var(--c-panel);
+}
+.panel .ph {
+  height: 28px; margin: 0 1px 0 2px; padding-left: 14px; clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%, 0 14px);
+  background: linear-gradient(to right, color-mix(in srgb, var(--acc, var(--c-mk)) 26%, var(--c-head)), var(--c-head) 70%);
+  border-bottom: 1px solid var(--acc, var(--c-mk)); display: flex;
+  align-items: center; justify-content: space-between; padding: 0 12px 0 16px; white-space: nowrap;
+}
+.panel .ph b { font: 600 13.5px var(--display); letter-spacing: .2em; overflow: hidden; text-overflow: ellipsis; }
+.panel .ph span { font-size: 11px; font-weight: 600; letter-spacing: .14em; margin-left: 10px; }
+.holo { position: absolute; }
+.t { position: absolute; white-space: nowrap; line-height: 1.2; }
+.t.cut { overflow: hidden; text-overflow: ellipsis; }
+.t.ne { transform: translateX(-100%); text-align: right; }
+.t.n { transform: translateX(-50%); text-align: center; }
+.t.center { transform: translate(-50%, -50%); text-align: center; }
+.chips { position: absolute; display: flex; gap: 6px; }
+.chips.ne { transform: translateX(-100%); }
+.chips span {
+  height: 20px; padding: 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .05em; line-height: 18px;
+  border: 1px solid currentColor; background: var(--c-panel2);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); border-left: 0; border-right: 0;
+}
+.chips span.lit { background: currentColor; }
+.chips span.lit em { color: var(--c-bg); }
+.chips em { font-style: normal; }
+/* text sizes (the old screen's, in pixels) */
+.xxs { font-size: 11px; letter-spacing: .06em; }
+.xs { font-size: 12px; }
+.xsb { font-size: 12px; font-weight: 700; letter-spacing: .06em; }
+.s { font-size: 15px; }
+.sb { font-size: 15px; font-weight: 700; }
+.m { font-size: 18.5px; }
+.mb { font-size: 18.5px; font-weight: 700; }
+.l { font: 600 25px/1.2 var(--display); letter-spacing: .1em; }
+.xl { font: 600 36px/1.1 var(--display); letter-spacing: .06em; }
+.xxl { font: 700 66px "VQ Mono", monospace; line-height: 1; }
+.huge { font: 600 80px "VQ Mono", monospace; line-height: 1; letter-spacing: -.03em; }
+.num { font-family: "VQ Mono", monospace; }
+@keyframes blink { 50% { opacity: .25; } }
+#offline {
+  position: absolute; inset: 0 0 32px; display: flex; align-items: center; justify-content: center;
+  background: var(--c-bg); color: var(--c-dim); font: 600 26px var(--display); text-transform: uppercase;
+  letter-spacing: .2em;
+}
+
+/* a missile or a hit: the whole screen's edge pulses, whatever page is open */
+#alert {
+  --al: var(--c-red); position: absolute; inset: 0; z-index: 5; pointer-events: none; border: 5px solid var(--al);
+  box-shadow: inset 0 0 46px color-mix(in srgb, var(--al) 75%, transparent); animation: alert .7s ease-in-out infinite alternate;
+}
+#alert.amber { --al: var(--c-amber); animation-duration: 1.1s; }
+@keyframes alert { from { opacity: 1; } to { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { #alert { animation: none; } }

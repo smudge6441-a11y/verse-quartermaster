@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quartermaster Data Screen</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="screen.css">
+<link rel="stylesheet" href="boot.css">
+</head>
+<body>
+<div id="stage">
+  <main id="draw"></main>
+  <div id="alert" hidden></div>
+  <footer><div id="foot-left"></div><div id="afk" hidden></div><div id="foot-right"></div><div id="lights"></div><b id="clock">--:--</b></footer>
+  <div id="name" hidden></div>
+  <div id="boot" aria-hidden="true"><svg viewBox="0 0 800 780"><path pathLength="1" d="M400 30 436 190 470 300 560 372 770 560 770 640 590 606 540 640 520 740 455 710 400 730 345 710 280 740 260 640 210 606 30 640 30 560 240 372 330 300 364 190Z"/><path class="in" pathLength="1" d="M400 150 424 250 424 350 400 380 376 350 376 250Z"/><path class="in" pathLength="1" d="M470 300 452 470 520 740"/><path class="in" pathLength="1" d="M330 300 348 470 280 740"/><path class="in" pathLength="1" d="M348 470 400 500 452 470"/></svg><b>Cockpit data</b><i></i></div>
+  <div id="offline" hidden>Verse Quartermaster isn't running</div>
+</div>
+<script src="screen.js"></script>
+</body>
+</html>

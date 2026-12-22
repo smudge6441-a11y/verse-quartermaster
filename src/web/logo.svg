@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18232f"/><stop offset="1" stop-color="#0b1119"/></linearGradient>
+<linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6f5ff"/><stop offset="1" stop-color="#8cc8f0"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="#a8dcff" stop-opacity=".28"/><stop offset="1" stop-color="#a8dcff" stop-opacity="0"/></radialGradient>
+</defs>
+<!-- the badge: chamfered top left and bottom right, like the app's panels -->
+<path d="M44 12 H244 V212 L212 244 H12 V44 Z" fill="url(#plate)"/>
+<path d="M44 12 H244 V212 L212 244 H12 V44 Z" fill="url(#glow)"/>
+<path d="M44 12 H244 V212 L212 244 H12 V44 Z" fill="none" stroke="#a8dcff" stroke-width="7"/>
+<!-- red notch in the cut corner -->
+<path d="M12 44 L44 12 L60 12 L12 60 Z" fill="#ff4d4d"/>
+<!-- targeting brackets in the square corners -->
+<path d="M200 30 H226 V56" fill="none" stroke="#a8dcff" stroke-width="5" opacity=".7"/>
+<path d="M30 200 V226 H56" fill="none" stroke="#a8dcff" stroke-width="5" opacity=".7"/>
+<!-- a sleek swept-wing fighter, nose up -->
+<path d="M128 40 L139 96 L196 158 L196 172 L144 156 L140 178 L160 196 L160 206 L128 198 L96 206 L96 196 L116 178 L112 156 L60 172 L60 158 L117 96 Z"
+      fill="url(#hull)" stroke="#06111c" stroke-width="4" stroke-linejoin="miter"/>
+<path d="M128 62 L133 96 L128 110 L123 96 Z" fill="#06111c"/>
+<path d="M139 96 L196 158 L196 164 L141 108 Z M117 96 L60 158 L60 164 L115 108 Z" fill="#ff4d4d"/>
+</svg>

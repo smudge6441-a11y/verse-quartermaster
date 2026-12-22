@@ -381,6 +381,7 @@ class Companion:
         self.threat = None
         self.scanner = None           # scan_reader.ScanReader, made when scan reading is first wanted
         self.sigs = None
+        self.counting = threading.RLock()       # the session and its money change together
         self.money_unsaved = False
         self.money_hist = gamelog.load_money()
         self.money_key = None         # this session's key in money.json
@@ -490,14 +491,15 @@ class Companion:
         if self.tail is None:
             return
         new, lines = self.tail.read_lines()
-        if new:
-            gamelog.save_history(self.session)
-            self.session, self.patch = gamelog.Session(), None
-        for line in lines:
-            self.session.feed(line)
-        if self.patch is None and self.session.version:
-            self.patch = gamelog.patch_totals(self.session.version, cfg.get("patch_reset"))
-        self.update_money()
+        with self.counting:
+            if new:
+                gamelog.save_history(self.session)
+                self.session, self.patch, self.money_now = gamelog.Session(), None, None
+            for line in lines:
+                self.session.feed(line)
+            if self.patch is None and self.session.version:
+                self.patch = gamelog.patch_totals(self.session.version, self.cfg.get("patch_reset"))
+            self.update_money()
         if self.session.cargo_events:
             self.cargo_ledger.apply(gamelog.GAME_LOG.parent.name, self.session.cargo_events)
             self.session.cargo_events.clear()   # counted (apply skips repeats anyway)
@@ -629,11 +631,12 @@ class Companion:
         if now is None and not seen:
             return None
         now = now or (0, 0)
+        session = now[0]            # a reset is for the patch's totals: the session keeps its own
         if (base := self.reset_base()) is not None:
             now = (now[0] - base.get("income", now[0]), now[1] - base.get("spent", now[1]))
-        if not (income + now[0] or spent + now[1]):
+        if not (income + now[0] or spent + now[1] or session):
             return None
-        return income + now[0], spent + now[1], now[0]
+        return income + now[0], spent + now[1], session
 
     def name_cargo(self):
         """Name the lots in the cargo record (the log only gives a GUID) for the Trading tab."""
@@ -693,6 +696,10 @@ class Companion:
 
     def reset_patch(self):
         """Start this patch's totals from now."""
+        with self.counting:
+            self._reset_patch()
+
+    def _reset_patch(self):
         game = dict(self.app_cfg.get("game") or {})
         game["patch_reset"] = dt.datetime.now(dt.timezone.utc).isoformat()
         money = self.money_now or (0, 0)

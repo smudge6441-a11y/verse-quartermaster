@@ -64,6 +64,29 @@ check(g.CargoLedger().lots("LIVE")[GUID + "|C"]["scu"] == 3, "and written the ne
 import game_live             # noqa: E402
 check(game_live.remove_cargo(f"LIVE|{GUID}|C") and GUID + "|C" not in led.lots("LIVE"), "a lot taken off on the page is gone")
 
+real_save, led.save = led.save, lambda: (_ for _ in ()).throw(OSError("disk full"))
+led.apply("LIVE", [("2026-12-20T12:00:00.000", "buy", GUID, 4.0, 400.0, 100.0, "TDD", "D"),
+                   ("2026-12-20T12:00:01.000", "buy", GUID, 1.0, 100.0, 100.0, "TDD", "E")])
+led.save = real_save
+check(game_live.remove_cargo(f"LIVE|{GUID}|D"), "a lot not written yet can be taken off")
+led.flush()
+now = g.CargoLedger().lots("LIVE")
+check(GUID + "|D" not in now and now[GUID + "|E"]["scu"] == 1, "it stays off, and the purchase beside it is kept")
+
+# a sale turned down after more was bought, and one that took a crumb with it
+OTHER = "0f0f0f0f-0000-0000-0000-00000000000f"
+led.apply("LIVE", [("2026-12-20T13:00:00.000", "buy", OTHER, 10.0, 100.0, 10.0, "TDD", "F"),
+                   ("2026-12-20T13:01:00.000", "sell", OTHER, 5.0, "F"),
+                   ("2026-12-20T13:01:01.000", "buy", OTHER, 5.0, 150.0, 30.0, "TDD", "F"),
+                   ("2026-12-20T13:01:02.000", "unsold")])
+lot = led.lots("LIVE")[OTHER + "|F"]
+check((lot["scu"], lot["cost"]) == (15, 250) and abs(lot["unit"] - 250 / 15) < 1e-9, f"the average price is worked out again {lot}")
+led.apply("LIVE", [("2026-12-20T14:00:00.000", "buy", OTHER, 1.0, 100.0, 100.0, "TDD", "G"),
+                   ("2026-12-20T14:01:00.000", "sell", OTHER, 0.995, "G"),
+                   ("2026-12-20T14:01:01.000", "unsold")])
+lot = led.lots("LIVE")[OTHER + "|G"]
+check((lot["scu"], lot["cost"]) == (1, 100), f"the whole lot comes back {lot}")
+
 # the patch's totals: only LIVE's money, and a reset during a session
 import datetime as dt        # noqa: E402
 import game_companion as gc  # noqa: E402
@@ -82,9 +105,9 @@ c.money_hist = {"LIVE/a": {"version": "5.0", "income": 1000, "spent": 50, "end":
 check(c.money_totals() == (1100, 60, 100), f"PTU money isn't in LIVE's totals {c.money_totals()}")
 c.session.deaths = 2
 c.reset_patch()
-check(c.patch_now()["deaths"] == 0 and c.money_totals() is None, "a reset starts from nothing")
+check(c.patch_now()["deaths"] == 0 and c.money_totals() == (0, 0, 100), "a reset starts from nothing, and the session keeps its income")
 c.session.deaths, c.money_now = 3, (150, 30)
-check(c.patch_now()["deaths"] == 1 and c.money_totals() == (50, 20, 50), f"what comes after it counts {c.money_totals()}")
+check(c.patch_now()["deaths"] == 1 and c.money_totals() == (50, 20, 150), f"what comes after it counts {c.money_totals()}")
 
 # the game moves Game.log away and starts one that's already longer than what was read
 with tempfile.TemporaryDirectory() as tmp:

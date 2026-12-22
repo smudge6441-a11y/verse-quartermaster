@@ -1050,6 +1050,7 @@ class CargoLedger:
     Verse Quartermaster can check its UEX prices against them."""
     TRADES = 200
     FILE = DATA / "cargo.json"
+    waiting = None      # the ledger holding something that couldn't be written yet
 
     def __init__(self):
         self.data, self.mtime = {}, None
@@ -1073,6 +1074,7 @@ class CargoLedger:
         tmp.replace(self.FILE)
         self.mtime = self.FILE.stat().st_mtime
         self.unsaved = False
+        CargoLedger.waiting = None
 
     def flush(self):
         """Try again to write what couldn't be."""
@@ -1117,6 +1119,8 @@ class CargoLedger:
                     lot = lots.setdefault(key, dict(was, scu=0.0, cost=0.0))
                     lot["scu"] += was["scu"]
                     lot["cost"] += was["cost"]
+                    if lot["scu"]:
+                        lot["unit"] = lot["cost"] / lot["scu"]
                 ch["trades"] = [t for t in trades if (t["side"], t["time"]) != ("sell", sale.get("time"))]
                 continue
             ch["last_sale"] = {"time": ev[0], "lots": {}}       # what it takes out of each lot
@@ -1134,14 +1138,15 @@ class CargoLedger:
                 lot = lots[key]
                 sold = min(left, lot["scu"])
                 cost = lot["cost"] * sold / lot["scu"] if lot["scu"] else 0
+                left -= sold
+                if lot["scu"] - sold <= 0.01:       # a crumb left over goes with it
+                    ch["last_sale"]["lots"][key] = lots.pop(key)
+                    continue
                 ch["last_sale"]["lots"][key] = dict(lot, scu=sold, cost=cost)
                 lot["cost"] -= cost
                 lot["scu"] -= sold
-                left -= sold
-                if lot["scu"] <= 0.01:
-                    del lots[key]
         if changed:
-            self.unsaved = True         # until save() is through
+            self.unsaved, CargoLedger.waiting = True, self      # until save() is through
             with contextlib.suppress(OSError):
                 self.save()
         return changed

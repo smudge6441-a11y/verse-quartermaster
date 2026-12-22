@@ -111,7 +111,17 @@ class FleetView(View):
             vs = self.d["vehicles"]
             match = Matcher(vs)
             gone = set(self.cfg.get("fleet_not_included", []))
-            old = {(e["included_with"], e["name"]): e for e in self.ships if e.get("included_with")}
+            old = [e for e in self.ships if e.get("included_with")]
+
+            def before(parent, key, name):
+                """What this ship's vehicle was in the list until now, each used once: two 600i have a G12 each."""
+                same = [e for e in old if e["name"] == name]
+                prev = next((e for e in same if e.get("included_id") == parent["id"]), None) or next(
+                    (e for e in same if not e.get("included_id") and e["included_with"] == key), None)
+                if prev:
+                    old.remove(prev)
+                return prev or {}
+
             out = []
             for e in self.ships:
                 if e.get("included_with"):
@@ -122,13 +132,13 @@ class FleetView(View):
                 for c in got.get(v["short"] if v else e["name"], []):
                     if f"{key}|{c['name']}" in gone:
                         continue
-                    prev = old.get((key, c["name"])) or {}
+                    prev = before(e, key, c["name"])
                     out.append(dict(fleet._ship(c["name"], c["maker"], insurance=e.get("insurance", ""),
                                                 pledge=e.get("pledge", ""), pledge_id=e.get("pledge_id", ""),
                                                 date=e.get("date", ""), nickname=prev.get("nickname", "")),
                                     vehicle=prev.get("vehicle") or match(f"{c['maker']} {c['name']}") or match(c["name"]),
                                     source=e.get("source") or "Pledge", comes_with=v["name"] if v else e["name"],
-                                    imported=bool(e.get("imported")), included_with=key,
+                                    imported=bool(e.get("imported")), included_with=key, included_id=e["id"],
                                     id=prev.get("id") or uuid.uuid4().hex[:12]))
             if out != self.ships:
                 self.ships = out
@@ -139,8 +149,11 @@ class FleetView(View):
 
     def give_ids(self):
         """Each ship has an id of its own: its place in the list can change while a form is open."""
+        seen = set()
         for e in self.ships:
-            e.setdefault("id", uuid.uuid4().hex[:12])
+            if not e.get("id") or e["id"] in seen:
+                e["id"] = uuid.uuid4().hex[:12]
+            seen.add(e["id"])
 
     def find(self, sid):
         """Where the ship with this id is in the list, or None if it's gone."""
@@ -199,7 +212,9 @@ class FleetView(View):
         for e in new:
             if ids.get((e.get("pledge_id"), e["name"])):
                 e["id"] = ids[(e.get("pledge_id"), e["name"])].pop(0)
-        self.ships = new + [e for e in self.ships if not e.get("imported")]
+        kept = {e["id"] for e in new if e.get("id")}
+        # what those ships come with stays too, until find_included goes through it again
+        self.ships = new + [e for e in self.ships if not e.get("imported") or e.get("included_id") in kept]
         if export.get("modules") is not None:
             self.modules = export["modules"]
         self.persist()

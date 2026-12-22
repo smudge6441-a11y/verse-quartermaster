@@ -174,6 +174,8 @@ def remove_cargo(key):
     channel, guid = key.split("|", 1)
     path = cargo_file()
     with gamelog.cargo_lock:        # the companion may be adding a purchase
+        if gamelog.CargoLedger.waiting:     # or have one it couldn't write: that goes first, or it would undo this
+            gamelog.CargoLedger.waiting.save()
         return _remove_cargo(json, path, channel, guid)
 
 

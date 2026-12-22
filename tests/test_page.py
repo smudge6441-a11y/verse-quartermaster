@@ -65,8 +65,11 @@ with sync_playwright() as p:
     # Enter on a dialog's Cancel cancels, and still confirms from anywhere else
     for focus, want in (("button:text-is('No')", "no"), (".body", "yes")):
         pg.evaluate("window.answer = null; void dialog('Sure?', 'Really', [['no', 'No'], ['yes', 'Yes', true]]).then(v => { window.answer = v; })")
+        pg.wait_for_timeout(100)        # the dialog puts the focus on Yes first
         if want == "no":
             pg.focus("#modal .buttons " + focus)
+        else:
+            pg.evaluate("document.activeElement.blur()")
         pg.keyboard.press("Enter"); pg.wait_for_timeout(100)
         if (got := pg.evaluate("window.answer")) != want:
             errors.append(f"dialog: Enter gave {got}, not {want}")

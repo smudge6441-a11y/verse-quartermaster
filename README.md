@@ -45,15 +45,43 @@ Everything above works without these.
   refinery jobs from screenshots.
 - **Pillow, numpy and DracoPy** draw your ship on the data screen. Without them you get a plain outline.
 
-| Distro | Tesseract, Pillow and numpy |
-| --- | --- |
-| Bazzite | `brew install tesseract`, then `pip install --user pillow numpy` |
-| Fedora | `sudo dnf install tesseract python3-pillow python3-numpy` |
-| Ubuntu, Debian | `sudo apt install tesseract-ocr python3-pil python3-numpy` |
-| Arch | `sudo pacman -S tesseract tesseract-data-eng python-pillow python-numpy` |
+Run the commands for your distro, one line at a time.
 
-DracoPy only comes from pip: `pip install --user DracoPy`. Ubuntu, Debian and Arch refuse that unless you add
-`--break-system-packages`. With `--user` it goes in your home folder and leaves the system's own packages alone.
+**Bazzite**
+
+```
+brew install tesseract
+pip install --user pillow numpy DracoPy
+```
+
+**Fedora**
+
+```
+sudo dnf install tesseract python3-pillow python3-numpy python3-pip
+pip install --user DracoPy
+```
+
+**Ubuntu, Debian**
+
+```
+sudo apt install tesseract-ocr python3-pil python3-numpy python3-pip
+pip install --user --break-system-packages DracoPy
+```
+
+On Ubuntu 22.04 and Mint 21, leave out `--break-system-packages`: their pip doesn't know it.
+
+**Arch**
+
+```
+sudo pacman -S tesseract tesseract-data-eng python-pillow python-numpy python-pip
+pip install --user --break-system-packages DracoPy
+```
+
+DracoPy isn't in the distros' own packages, so it comes from pip. Ubuntu, Debian and Arch block pip unless you
+add `--break-system-packages`. Despite the name, with `--user` it only installs into your home folder and
+doesn't change any system packages.
+
+If Verse Quartermaster is running, quit it and start it again afterwards.
 
 To have it follow the game while you play, see [Setting up Star Citizen](GAME-SETUP.md).
 

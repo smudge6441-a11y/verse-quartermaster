@@ -397,6 +397,18 @@ CARGO_BUY = re.compile(r"<CEntityComponentCommodityUIProvider::SendCommodityBuyR
                        r".*?quantity\[([\d.]+) cSCU\]")
 CARGO_SELL = re.compile(r"SendCommoditySellRequest> .*?shopName\[([^\]]*)\].*?amount\[([\d.]+)\]"
                         r".*?resourceGUID\[([0-9a-f-]+)\].*?quantity\[([\d.]+)\]")
+# Sold straight from the ship (CargoGrid) or a hangar (Location), the quantity is everything you have there, and only
+# the box list says what you picked. For ResourceContainer sales it's the other way round: the list can miss boxes
+SELL_PICKED = re.compile(r"transactionMode\[(?:CargoGrid|Location)\]")
+SELL_BOXES = re.compile(r"boxSize\[([\d.]+)\] \| unitAmount\[([\d.]+)\]")
+
+
+def sold_scu(line, quantity):
+    """How many SCU a sale line really sells."""
+    boxes = sum(float(size) * float(n) for size, n in SELL_BOXES.findall(line)) if SELL_PICKED.search(line) else 0
+    return min(boxes, quantity) if boxes else quantity
+
+
 # The server you're on, logged as you join: pub_euw1b_13165946_050 (live/ptu, region, build, number)
 SHARD = re.compile(r"New Shard Id: ((pub|ptu|eptu|tp)_([a-z]+\d)[a-z]?_\d+_(\d+))")
 SHARD_REGIONS = {"use1": "US East", "use2": "US East", "usw1": "US West", "usw2": "US West", "euw1": "EU West",
@@ -706,7 +718,7 @@ class Session:
             self.earned += self.last_sale
             self.cargo_sold = bool(c := CARGO_SELL.search(line))
             if c:
-                self.cargo_events.append((TS.match(line)[1], "sell", c[3], float(c[4]),
+                self.cargo_events.append((TS.match(line)[1], "sell", c[3], sold_scu(line, float(c[4])),
                                           self.location or self.system or "", float(c[2]), c[1]))
         elif (m := SHARD.search(line)):
             region = SHARD_REGIONS.get(m[3], m[3].upper())

@@ -45,7 +45,7 @@ def walk(rs):
 
 
 init = get("/api/init")
-check(init["version"] == "1.1.2" and "game" in init, f"version and game patch for the bottom line: {init['version']!r} {init.get('game')!r}")
+check(init["version"] == "1.1.3" and "game" in init, f"version and game patch for the bottom line: {init['version']!r} {init.get('game')!r}")
 check("_game" in get("/api/status"), "status carries the game patch")
 C = {name: {k: v.get("value") for k, v in cs.items()} for name, cs in init["controls"].items()}
 

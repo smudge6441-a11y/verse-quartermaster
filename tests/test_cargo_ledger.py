@@ -87,6 +87,23 @@ led.apply("LIVE", [("2026-12-20T14:00:00.000", "buy", OTHER, 1.0, 100.0, 100.0, 
 lot = led.lots("LIVE")[OTHER + "|G"]
 check((lot["scu"], lot["cost"]) == (1, 100), f"the whole lot comes back {lot}")
 
+# only some of the boxes picked: real lines from 22 Dec 2026, where the quantity is the whole hold
+PICK = "0d0d0d0d-0000-0000-0000-00000000000d"
+BOXES = ("<2026-12-20T14:30:{:02}.000Z> <CEntityComponentCommodityUIProvider::SendCommoditySellRequest> shopName[Admin] "
+         "amount[{}] resourceGUID[" + PICK + "] autoLoading[1] quantity[{}] transactionMode[{}] Cargo Box Data:  {}")
+led.apply("LIVE", [("2026-12-20T14:30:00.000", "buy", PICK, 792.0, 2585341.0, 3264.3, "Admin", "P")])
+picked = lambda: sum(v["scu"] for k, v in led.lots("LIVE").items() if k.startswith(PICK))     # noqa: E731
+feed(BOXES.format(1, 123700, 792, "CargoGrid", "[boxSize[4] | unitAmount[9]]"))
+check(picked() == 756, f"36 of 792 SCU sold from the ship: 756 left {picked()}")
+feed(BOXES.format(2, 0, 756, "CargoGrid", ""), FAILED.replace("10:00", "14:30").format(3))
+check(picked() == 756, f"no boxes picked and turned down: nothing goes {picked()}")
+feed(BOXES.format(4, 2290749, 756, "Location", "[boxSize[4] | unitAmount[175]]"))
+check(picked() == 56, f"700 more from a hangar: 56 left {picked()}")
+check([round(t["unit"]) for t in led.data["LIVE"]["trades"] if t["guid"] == PICK][1:] == [3436, 3272], "with the price per SCU really paid")
+led.apply("LIVE", [("2026-12-20T14:31:00.000", "buy", PICK, 710.0, 100.0, 1.0, "Admin", "P")])
+feed(BOXES.replace("14:30", "14:32").format(5, 2253936, 766, "ResourceContainer", "[boxSize[1] | unitAmount[38]] [boxSize[4] | unitAmount[58]]"))
+check(picked() == 0, f"a box list that misses some: the quantity counts {picked()}")
+
 # part-filled boxes: the game logs 1.2 SCU as 2 (a real sale at MIC-L1, 22 Dec 2026)
 PART = "0c0c0c0c-0000-0000-0000-00000000000c"
 

@@ -3,6 +3,8 @@ import os, re, time
 from collections import deque
 from datetime import datetime, timezone
 
+import hauls
+
 # the LUG Helper's Wine prefix
 DEFAULT_LOG = os.path.join(os.environ.get("VQ_WINEPREFIX") or os.path.expanduser("~/Games/star-citizen"), "drive_c",
                            "Program Files", "Roberts Space Industries", "StarCitizen", "LIVE", "Game.log")
@@ -19,6 +21,7 @@ TS = re.compile(r"^<(\d{4}-\d\d-\d\dT[\d:.]+)Z>")
 TAG = re.compile(r"^<[^>]+> \[\w+\] <([^>]+)>")
 NOTIF = re.compile(r'Added notification "(.*?)(?::\s*"|$)')
 MISSION_ID = re.compile(r"MissionId: \[([0-9a-f-]{36})\]")
+OBJECTIVE_ID = re.compile(r"ObjectiveId: \[([^\]]+)\]")
 EM_TAG = re.compile(r"</?EM\d>")
 
 
@@ -267,6 +270,7 @@ def after_colon(text):
 
 class GameState:
     def __init__(self):
+        self.recall = None          # looks up the hauling totals before this session: recall(when this log started)
         self.routes_plotted = 0     # counts up with every new route (never reset), for callouts
         self.reset()
 
@@ -295,6 +299,7 @@ class GameState:
         self.contracts = {}         # mission id -> title
         self.contracts_done = 0
         self.contracts_failed = 0
+        self.hauls = hauls.Hauls()
         self.ended = set()          # mission ids already counted from their EndMission line
         self.objective = None
         self.objective_mid = None   # the mission it belongs to
@@ -344,6 +349,8 @@ class GameState:
         if "Log started on" in line:
             self.reset_session()
             return
+        if self.recall and self.session_start and self.hauls.base is None:
+            self.hauls.recall(*self.recall(self.session_start))
         if self.build is None and "FileVersion" in line:
             m = re.search(r"FileVersion:?\s*([\d.]+)", line)
             if m:
@@ -461,6 +468,8 @@ class GameState:
         elif mine:
             by = killer_label(killer, killer_id, victim, reason, self.player, owner)
             self.lost += 1
+            if self.ship and ship.lower() in self.ship.lower():       # the one you were flying, not one parked somewhere
+                self.hauls.wrecked()
             self.feed_list.append((self.last_ts, "lost", by, ship, info))
             self.ev("lost", f"Lost your {name}: {by}")
         else:
@@ -478,6 +487,7 @@ class GameState:
             mid, player, pid, kind = m.groups()
             self.player, self.player_id = player, pid
             title = self.contracts.pop(mid, None)
+            self.hauls.ended(mid, kind == "Complete", self.last_ts)
             if mid == self.objective_mid:
                 self.objective = self.objective_mid = None
             # counted here: some contracts (5.0's cargo hauls) end with no "Contract Complete" notification
@@ -491,6 +501,29 @@ class GameState:
                     self.ev("fail", f"Contract Failed: {title}")
             if kind != "Complete":        # a completed claim is counted by its "Contract Complete" notification
                 self.salvage.pop(mid, None)
+
+    def on_playerleft(self, line):
+        """You're off a contract: abandoned, or dropped because you left the game for the menu, which logs nothing else. It
+        never comes for a completed one. Somebody else leaving a shared contract logs it too, with their id."""
+        m = re.search(r"mission_id (\S+) - player_id (\d+)", line)
+        if m and m[2] == self.player_id:
+            self.contracts.pop(m[1], None)
+            self.salvage.pop(m[1], None)
+            self.hauls.ended(m[1], False, self.last_ts)
+            if m[1] == self.objective_mid:
+                self.objective = self.objective_mid = None
+
+    def on_clocalmissionphasemarker__createmarker(self, line):
+        m = re.search(r"missionId \[([^\]]+)\].*? contract \[([^\]]*)\].*?objectiveId \[([^\]]+)\]", line)
+        if m:
+            self.hauls.marker(m.group(1), m.group(3), m.group(2))
+
+    def on_objectiveupserted(self, line):
+        m = re.search(r"mission_id (\S+) - objective_id (\S+) - state MISSION_OBJECTIVE_STATE_(COMPLETED|INPROGRESS) - created (\d)", line)
+        if m and m[3] == "COMPLETED":
+            self.hauls.completed(m[1], m[2])
+        elif m and m[4] == "0":         # not when it's first made
+            self.hauls.started(m[1], m[2])
 
     def on_salvage_notification(self, text, low, mid):
         """Salvage claims, from their contract's notifications:
@@ -553,6 +586,7 @@ class GameState:
             title = after_colon(text)
             if mid:
                 self.contracts[mid] = title
+                self.hauls.accepted(mid, title)
             self.ev("mission", f"Accepted: {title}")
         elif low.startswith("contract complete"):
             title = after_colon(text)
@@ -575,6 +609,10 @@ class GameState:
             self.objective_time = self.last_ts
             if self.objective:
                 self.ev("obj", f"Objective: {self.objective}")
+                if mid and (oid := OBJECTIVE_ID.search(line)):
+                    self.hauls.objective(mid, oid.group(1), self.objective)
+        elif m2 := re.match(r"awarded ([\d,]+) auec", low):
+            self.hauls.awarded(hauls.number(m2.group(1)), self.last_ts)
         elif low.startswith("objective complete"):
             self.objectives_done += 1
             self.ev("obj", text)

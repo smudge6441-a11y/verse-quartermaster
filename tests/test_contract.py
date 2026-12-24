@@ -42,7 +42,7 @@ D = {"title": "Haul", "giver_name": "Covalex", "current_objective": {"text": "Co
      "objectives_total": 3, "ends_at_unix_ms": 1_000_000 + 3_900_000}
 FR = {"header": {"game_time_unix_ms": 1_000_000}, "actor": {"state": {"tracked_contract": {"revision": 1, "details": D}}}}
 c = flight.contract(FR)
-check(c, {"title": "Haul", "giver": "Covalex", "objective": "Collect", "done": 1, "total": 3, "left": 3900.0}, "the contract, flat")
+check(c, {"id": "", "title": "Haul", "giver": "Covalex", "objective": "Collect", "done": 1, "total": 3, "left": 3900.0}, "the contract, flat")
 left = screen.Screen.contract_left
 check([left({"left": x})[0] for x in (None, 3900, 840, 30, 0)], [None, "1H 05M LEFT", "14 MIN LEFT", "UNDER 1 MIN LEFT", "TIME'S UP"], "time left")
 bar = screen.Screen.contract_bar

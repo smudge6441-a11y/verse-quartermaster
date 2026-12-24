@@ -185,5 +185,52 @@ if font and shop_reader.scan_reader.tesseract():
     check(real_panel(Image.new("RGB", (800, 600))), None, "no terminal, no panel")
 else:
     print("skip the reader: no Tesseract or font here")
+
+# Scans with no place join the ones just before or after them; a second reading doesn't lose the place
+import json                 # noqa: E402
+from unittest import mock   # noqa: E402
+t0 = int(time.time()) - 3600
+
+
+def group(*shots):
+    """[(place, how many shots)] of the reports these make: (seconds after t0, place) each."""
+    d = {f"s{i}.png": {"at": t0 + s, "place": place, "side": "sell", "missed": 0, "rows": [
+        {"id_commodity": i, "name": str(i), "price": 1, "sure": True, "scu": 0, "level": 1}]} for i, (s, place) in enumerate(shots)}
+    with mock.patch.object(sightings, "load", lambda: d):
+        return [(x["place"], len(x["shots"])) for x in reversed(sightings.lists())]
+
+
+check(group((0, "A"), (4, "A"), (10, "A"), (13, "")), [("A", 4)], "the last scan has no place: one report")
+check(group((0, ""), (4, "A"), (8, "")), [("A", 3)], "nor the first: one report")
+check(group((0, "A"), (600, "")), [("A", 1), ("", 1)], "ten minutes later it could be anywhere")
+check(group((0, "A"), (30, "B")), [("A", 1), ("B", 1)], "two places stay two reports")
+blank = "UEX_" + time.strftime("%Y%m%d_%H%M%S", time.localtime(t0)) + ".png"
+Image.new("RGB", (80, 60)).save(os.path.join(uex.SHOTS, blank))
+shop_reader.read = lambda img, c: {"side": "sell", "rows": [], "missed": 0}
+sightings.take(blank, "A", {})
+sightings.take(blank, "", {})
+with open(sightings.FILE, encoding="utf-8") as f:
+    check(json.load(f)[blank]["place"], "A", "read again by the window, it keeps its place")
+
+# MIC-L1, 23 Dec 2026: a picture read into its name, and a bar read into its stock level
+seen = [(121, 771, 752, 79, "& MEDICAL SUPPLIES"), (1058, 815, 1230, 42, "95 SCU"), (245, 842, 707, 44, "g VERY LOW INVENTORY"),
+        (287, 1038, 429, 41, "SCRAP"), (247, 1079, 661, 71, "| MEDIUM INVENTORY"), (1030, 1080, 1233, 42, "806 SCU"),
+        (289, 1303, 518, 42, "ASTATINE"), (1031, 1346, 1235, 42, "474 SCU"), (247, 1369, 592, 48, "g LOW INVENTORY")]
+# a price line cut off by the bottom of the list (Everus Harbor, 24 Dec 2026: Dolivine at 150,000 read as 1, twice)
+lines = [{"name": n, "tall": t} for n, t in (("Waste", .61), ("Stims", .6), ("Hydrogen", .59), ("Dolivine", .44))]
+check([r["name"] for r in shop_reader._whole(lines)], ["Waste", "Stims", "Hydrogen"], "a cut-off line is left out")
+check([r["tall"] for r in shop_reader._whole([{"tall": .5}] * 4)], [.5] * 4, "smaller writing isn't taken for cut off")
+check(shop_reader._whole([{"tall": .44}]) + shop_reader._whole([]), [], "a cut-off line on its own is left out too")
+bar = Image.new("RGB", (60, 50))
+for x in (5, 20, 35):
+    bar.paste((255, 255, 255), (x, 10, x + 8, 40))
+check((shop_reader._height(bar, (0, 0, 60, 50)), shop_reader._height(bar, (0, 0, 60, 25))), (.6, .6), "a line's height is a share of its box")
+check(shop_reader._height(Image.new("RGB", (60, 50)), (0, 0, 60, 50)), 0, "nothing there: no height")
+
+with mock.patch.multiple(shop_reader, _twice=lambda *a: (9, True), _strip=lambda *a: None, _price=lambda *a: (5, True), _height=lambda *a: .6):
+    got = {}
+    missed = shop_reader._rows(None, seen, {n.upper(): (i, n) for i, n in enumerate(("Medical Supplies", "Scrap", "Astatine"))}, (50, 74, 471 / 440), got, False)
+check((missed, [(r["name"], r["level"]) for r in got.values()]), (0, [("Medical Supplies", 2), ("Scrap", 4), ("Astatine", 3)]), "every line found, with its stock level")
+
 print("all ok" if not fails else f"{fails} FAILED")
 sys.exit(bool(fails))

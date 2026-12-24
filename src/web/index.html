@@ -25,7 +25,7 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
   </nav>
   <div class="credit">
     <label class="switch" title="Follow the game while it runs: money and cargo for Careers, your sessions, CrimeStat,&#10;and what the cockpit data screen shows. Off, it reads nothing."><input type="checkbox" id="sw-companion"> Game companion</label>
-    <label class="switch" title="Read the RS signatures off the screen when you ping rocks or wrecks, for the data screen's&#10;MINING and SALVAGE pages. It only looks while one of those pages is open and the game is in front.&#10;Needs Tesseract (brew install tesseract), the game in its usual X11 mode, and the game companion on."><input type="checkbox" id="sw-scans"> Scan reading</label>
+    <label class="switch" title="Read the RS signatures off the screen when you ping rocks or wrecks, for the data screen's&#10;MINING and SALVAGE pages. It only looks while one of those pages is open and the game is in front.&#10;Needs Tesseract (start the app once with --setup), the game in its usual X11 mode, and the game companion on."><input type="checkbox" id="sw-scans"> Scan reading</label>
     <label class="switch" title="Show your ship and where you are on your Discord profile while you play:&#10;&quot;Playing 🚀 Drake Cutlass Black · Port Tressler · Stanton&quot;.&#10;Anyone who can see your Discord profile sees where you are. Needs the Discord app running, and the game companion on."><input type="checkbox" id="sw-discord"> Discord</label>
     <button id="screen" class="hdr" title="The cockpit data screen: flight, navigation, missions, combat, mining and salvage, full screen on a small monitor (1024x600) beside the game.">Data screen</button>
     <button id="uex" class="hdr" title="Report a terminal's prices and stock to UEX, from your terminal screenshots or your own trades. You check it first: nothing is sent until you press Send.">UEX…</button>
@@ -47,7 +47,7 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
     <label>Group by <select data-c="by"></select></label>
     <label class="check" title="Hide concept ships that aren't in the game yet"><input type="checkbox" data-c="flyable"> Flyable only</label>
     <span class="grow"></span>
-    <button data-a="refresh">Refresh ship data</button>
+    <button data-a="refresh" data-refresh title="Download the ships, their prices and what RSI is selling again.&#10;Your own ships come from Import from Hangar Manager.">Refresh ship data</button>
   </div>
   <div class="bar">
     <button data-js="open-hangar" title="Open your hangar on the RSI site. Click Hangar Manager there and let it load:&#10;with Auto-import on, your fleet updates by itself a few seconds later.">Open my RSI hangar</button>
@@ -56,10 +56,22 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
   </div>
   <div class="readout" data-h="readout"></div>
   <div class="pages grow-y" data-group="fleetview">
-    <nav><button data-p="hangar">Hangar</button><button data-p="ships">Ship list</button><button data-p="mods" data-l="mods">Modules &amp; add-ons</button></nav>
+    <nav><button data-p="hangar">Hangar</button><button data-p="ships">Ship list</button><button data-p="mods" data-l="mods">Modules &amp; add-ons</button><button data-p="plan">Plan</button></nav>
     <div class="pane" data-pane="hangar"><div class="hangar" id="hangar"></div></div>
     <div class="pane" data-pane="ships"><div class="tt" data-t="ships"></div></div>
     <div class="pane" data-pane="mods"><div class="tt" data-t="mods"></div></div>
+    <div class="pane" data-pane="plan">
+      <div class="bar">
+        <button data-js="plan-add">Add to plan…</button>
+        <button data-js="plan-edit">Edit…</button>
+        <button data-js="plan-remove">Remove</button>
+        <label title="What you have now, from the account menu on RSI's site. Don't count what you'd get for melting a ship.">Store credit $ <input type="number" data-c="credit" min="0" step="1" class="num"></label>
+        <span class="note">Nothing here is bought, melted or upgraded for you: it only works out the plan.</span>
+      </div>
+      <div class="note" data-x="tokens" title="A token buys back one pledge you melted, with store credit. They don't add up:&#10;if you still have one when the next is due, you don't get another."></div>
+      <div class="readout" data-h="plan_total"></div>
+      <div class="tt" data-t="plan"></div>
+    </div>
   </div>
   <div class="status" data-x="status"></div>
 </section>
@@ -71,7 +83,7 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
     <label title="Shop: every ship each shop has.&#10;Ship: every shop that has each ship, cheapest first.">Group by <select data-c="by"></select></label>
     <label>System <select data-c="system"></select></label>
     <span class="grow"></span>
-    <button data-a="refresh" title="Download shop prices again">Refresh prices</button>
+    <button data-a="refresh" data-refresh title="Download shop prices again">Refresh prices</button>
   </div>
   <div class="pages grow-y" data-group="shipspage" data-c="page">
     <nav><button data-p="buy" data-l="buy">For sale</button><button data-p="rent" data-l="rent">Rentals</button></nav>
@@ -90,7 +102,7 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
     <label class="check" title="Star Citizen 5.0 with game telemetry on: keep the budget at your aUEC balance in game.&#10;(server.game.telemetry.enabled = 1 in the game's user.cfg)"><input type="checkbox" data-c="live_budget"> Use my balance</label>
     <span class="grow"></span>
     <label class="check" title="Crowdsourced prices uploaded by players with the SC Trade Tools companion app.&#10;Where a report is newer than UEX's for the same terminal, its price and stock win."><input type="checkbox" data-c="sctt"> Use SC Trade Tools reports</label>
-    <button data-a="refresh">Refresh prices</button>
+    <button data-a="refresh" data-refresh title="Download prices, stock and terminals again">Refresh prices</button>
   </div>
   <div class="bar">
     <label class="wide" title="Pick the terminal you're at to see what to buy here and where to take it.&#10;Anywhere: the best trips across the whole map.">I'm at <div class="combo" data-c="start"></div></label>
@@ -143,7 +155,7 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
 <section class="tab" data-tab="money">
   <div class="bar">
     <div class="rich summary grow" data-h="summary"></div>
-    <button data-a="refresh">Refresh</button>
+    <button data-a="refresh" data-refresh title="Download everything on these five pages again">Refresh all</button>
   </div>
   <div class="pages grow-y" data-group="moneypage" data-c="page">
     <nav><button data-p="salvage">Salvage</button><button data-p="hauling">Ship cargo layout</button><button data-p="orders">UEX buy orders</button><button data-p="mining">Mining</button><button data-p="refinery">Refinery jobs</button></nav>
@@ -155,6 +167,7 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
         <label title="Only buyers and refineries in this system">System <select data-c="s_system"></select></label>
         <button data-js="no-land" title="Mark the buyers and refineries picked in either table as places your ship can't land at (ships its size and bigger). They're hidden from then on">Can't land here</button>
         <button data-js="no-land-list" title="The places you've marked as not fitting, to take a mark back">Places I can't land…</button>
+        <button data-a="refresh_salvage" data-refresh title="Download the buyers, their prices and the refineries again">Refresh prices</button>
         <label title="How much you sell a run: your ship's cargo plus its salvage buffer, or less if you sell early">Hold <input type="number" data-c="s_hold" min="1" class="num"> SCU</label>
         <label title="Finding a wreck and scraping until the hold is full. A rough guess to start with: time a run and put your own in">Minutes to fill <input type="number" data-c="s_fill" min="1" class="num"></label>
         <label title="Flying to the buyer and selling">to sell <input type="number" data-c="s_sell" min="0" class="num"></label>
@@ -174,6 +187,8 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
         <label class="wide">Ship <div class="combo" data-c="h_ship"></div></label>
         <button data-js="haul-add" title="Add a hauling contract or a commodity you're buying">Add load</button>
         <button data-js="haul-remove">Remove</button>
+        <span class="grow"></span>
+        <button data-a="refresh_cargo" data-refresh title="Download the ships and their cargo grids again">Refresh ships</button>
       </div>
       <div class="note">Add what you're carrying: a contract's crates as count x size (<b>4x8, 2x16</b>) or SCU of a commodity (<b>96</b>), whose crates are picked for you. Ticked loads are drawn in the ship's cargo grids. Pay and minutes a trip compare contracts.</div>
       <div class="split v grow-y" data-split="haul-v" data-sizes="66">
@@ -194,7 +209,7 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
         <label>Shops and loot in <select data-c="o_system"></select></label>
         <label class="check" title="Posts with a price far above the shops or the other buyers, or that are really selling. Hidden unless ticked"><input type="checkbox" data-c="o_odd"> Show odd posts</label>
         <span class="grow"></span>
-        <button data-a="posts" title="Download the marketplace again (the rest comes from the Item finder)">Refresh posts</button>
+        <button data-a="posts" data-refresh title="Download the marketplace again (the rest comes from the Item finder)">Refresh posts</button>
       </div>
       <div class="split v grow-y" data-split="orders-v2" data-sizes="76">
         <div class="tt" data-t="orders"></div>
@@ -218,6 +233,7 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
         <span class="grow"></span>
         <button data-js="precision-jump" title="Where to cut quantum travel to drop into a band of the Aaron Halo belt (Stanton)">Precision jump…</button>
         <button data-js="strata-key" title="Your free Strata API key, for where each ore is found">Strata key…</button>
+        <button data-a="refresh_mining" data-refresh title="Download ores, prices, refineries and (with a Strata key) where ores are found again">Refresh ores</button>
       </div>
       <div class="split v grow-y" data-split="mining-v" data-sizes="50">
         <div class="tt" data-t="n_ores"></div>
@@ -244,6 +260,9 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
         <button data-js="job-remove">Remove</button>
         <label class="check" title="Show the jobs you've already picked up too"><input type="checkbox" data-c="r_done"> Show collected</label>
         <label class="check" title="Read each new screenshot of a refinery's work order and add the job: its refinery, materials and time left.&#10;Watches the game's screenshots folder and Pictures/Screenshots"><input type="checkbox" data-c="r_auto"> Add from screenshots</label>
+        <span class="grow"></span>
+        <button data-a="read_again" data-refresh title="Read the last three days' screenshots once more (the newest 15) and add jobs that were missed.&#10;Jobs already listed stay as they are. One you removed comes back if its screenshot is still there.">Read screenshots again</button>
+        <button data-a="refresh_mining" data-refresh title="Download the refineries and prices again, for what your jobs are worth">Refresh prices</button>
       </div>
       <div class="tt grow-y" data-t="r_jobs"></div>
       <div class="note rich" data-h="r_note"></div>
@@ -260,7 +279,7 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
     <select data-c="source"></select>
     <label>Shops and loot in <select data-c="system"></select></label>
     <span class="grow"></span>
-    <button data-a="refresh">Refresh</button>
+    <button data-a="refresh" data-refresh title="Download this page's data again">Refresh</button>
   </div>
   <div class="split h grow-y" data-split="finder-h" data-sizes="40">
     <div class="tt" data-t="items"></div>
@@ -297,7 +316,7 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
     <select data-c="owned" title="Blueprints you own: the ones your game logs show you received,&#10;and any you've marked as owned in Smart Citizen. VQ only reads these; it never changes them."></select>
     <span class="grow"></span>
     <button data-a="scan" title="Read all your Star Citizen game logs again (Game.log and logbackups)&#10;for &quot;Received Blueprint&quot; lines. VQ also does this by itself whenever&#10;this tab refreshes; blueprints it has seen stay owned after the game&#10;deletes old logs.&#10;&#10;Some mission rewards give a blueprint without a log line (a weapon's&#10;magazine can come with it), so check now and then.">Scan game logs</button>
-    <button data-a="refresh">Refresh</button>
+    <button data-a="refresh" data-refresh title="Download this page's data again">Refresh</button>
   </div>
   <div class="split h grow-y" data-split="craft-h" data-sizes="34">
     <div class="tt" data-t="bps"></div>
@@ -318,7 +337,7 @@ setTimeout(() => document.documentElement.classList.remove("booting"), 1700);
     <input type="search" data-c="search" class="wide" placeholder="Search Wikelo's trades… (e.g. Polaris, armor, Carinite, favor)">
     <select data-c="kind"></select>
     <span class="grow"></span>
-    <button data-a="refresh" title="Download Wikelo's contracts from the Star Citizen Wiki again&#10;(done by itself every few days).">Refresh</button>
+    <button data-a="refresh" data-refresh title="Download Wikelo's contracts from the Star Citizen Wiki again&#10;(done by itself every few days).">Refresh</button>
   </div>
   <div class="split h grow-y" data-split="wikelo-h" data-sizes="45">
     <div class="tt" data-t="contracts"></div>

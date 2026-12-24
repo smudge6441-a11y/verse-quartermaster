@@ -87,13 +87,13 @@ def gauge(a, name):
 
 
 def contract(f):
-    """The contract you're tracking (5.0), or None: {"title", "giver", "objective", "done", "total", "left"}, left
+    """The contract you're tracking (5.0), or None: {"id", "title", "giver", "objective", "done", "total", "left"}, left
     in seconds (None: no time limit), by the game's own clock."""
     c = g(f, "actor", "state", "tracked_contract", "details")
     if not c or not c.get("title"):
         return None
     ends, now = c.get("ends_at_unix_ms"), g(f, "header", "game_time_unix_ms") or time.time() * 1000
-    return {"title": c["title"], "giver": c.get("giver_name") or "", "objective": g(c, "current_objective", "text", default=""),
+    return {"id": c.get("contract_id") or "", "title": c["title"], "giver": c.get("giver_name") or "", "objective": g(c, "current_objective", "text", default=""),
             "done": c.get("objectives_completed") or 0, "total": c.get("objectives_total") or 0,
             "left": max(0, (ends - now) / 1000) if ends else None}
 

@@ -1,5 +1,6 @@
 """The cargo record when the game turns a sale down, and both log readers when the game replaces its log:
 python tests/test_cargo_ledger.py"""
+import json
 import os
 import sys
 import tempfile
@@ -164,5 +165,37 @@ with tempfile.TemporaryDirectory() as tmp:
     tail.poll()
     check(find() == "127.0.0.1:3000", "telemetry's address comes from the new log")
     check(state.resets == 1 and "3000" in state.lines[0], "the data screen reads the new log from its start")
+# trades made before the log says which station it is get its name once the same shop shows up with it known
+g.CargoLedger.FILE = Path(tempfile.mkdtemp(prefix="vq-place-"), "cargo.json")
+s, led = g.Session(), g.CargoLedger()
+s.system = "Stanton"
+AT = "<2026-12-23T13:{}.000Z> "
+KIOSK = AT + ("<CEntityComponentCommodityUIProvider::SendCommoditySellRequest> shopId[{}] shopName[Admin] amount[{}] resourceGUID["
+              + GUID + "] quantity[{}] transactionMode[ResourceContainer]")
+BUY = AT + ("<CEntityComponentCommodityUIProvider::SendCommodityBuyRequest> shopId[7] shopName[Admin] price[500] "
+            "shopPricePerCentiSCU[1] resourceGUID[" + GUID + "] quantity[500 cSCU]")
+places = lambda: [t["where"] for t in led.data["LIVE"]["trades"]]     # noqa: E731
+first = feed(KIOSK.format("10:23", 7, 200, 2), KIOSK.format("10:30", 8, 100, 1), BUY.format("10:42"))
+check(places() == ["Stanton"] * 3, "no station yet: only the system")
+s.location = "microTech"
+check(not feed(KIOSK.format("11:00", 7, 100, 1) + " ")[1:] and places()[0] == "Stanton", "a planet isn't a station")
+s.location = "MIC-L1 Shallow Frontier Station"
+check(not feed(AT.format("13:46") + "<X> shopId[9]"), "another shop says nothing about them")
+last = feed(KIOSK.format("16:07", 7, 8800, 88))
+MIC = "MIC-L1 Shallow Frontier Station"
+check(places() == [MIC, "Stanton", MIC, "microTech", MIC], f"the same shop names its earlier trades only {places()}")
+was = json.dumps(led.data)
+led.apply("LIVE", first + last)
+check(json.dumps(led.data) == was, "the same log again changes nothing")
+s, led = g.Session(), g.CargoLedger()
+s.system = "Stanton"
+led.data = {"LIVE": {"applied": "", "lots": {}}}
+led.unsaved = True
+feed(BUY.format("20:00"))
+s.location = MIC
+feed(AT.format("20:05") + "<X> shopId[7]")
+lots = led.lots("LIVE")
+check(list(lots) == [f"{GUID}|{MIC}"] and lots[f"{GUID}|{MIC}"]["scu"] == 5 and lots[f"{GUID}|{MIC}"]["where"] == MIC,
+      "cargo you hold moves to the station too")
 print("\nAll passed." if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

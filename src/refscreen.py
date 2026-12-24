@@ -12,14 +12,17 @@ import os
 import re
 import subprocess
 
+import parts
 import scan_reader
 from refinery import METHODS
 
 IMAGES = (".png", ".jpg", ".jpeg", ".bmp")
+MOST = 10_000_000  # cSCU: anything over 100,000 SCU is two columns' numbers read as one
 TALL = 2600        # a screenshot is read at this height, which makes the terminal's small text about 30 px tall
 _SC = os.path.expanduser("~/Games/star-citizen/drive_c/Program Files/Roberts Space Industries/StarCitizen")
 FOLDERS = [os.path.join(_SC, "LIVE", "screenshots"), os.path.join(_SC, "LIVE", "ScreenShots"),
            os.path.join(_SC, "PTU", "screenshots"), os.path.join(_SC, "PTU", "ScreenShots"),
+           os.path.join(_SC, "HOTFIX", "screenshots"), os.path.join(_SC, "HOTFIX", "ScreenShots"),
            os.path.expanduser("~/Pictures/Screenshots")]      # the last is Spectacle's
 
 
@@ -51,7 +54,7 @@ def ocr(path, crop=None, scale=1):
     img.save(buf, "PNG", compress_level=1)
     try:       # one thread at the lowest priority: the game is running
         r = subprocess.run(["nice", "-n", "19", exe, "stdin", "stdout", "--psm", "11", "tsv"], input=buf.getvalue(),
-                           env=dict(os.environ, OMP_THREAD_LIMIT="1"), capture_output=True, timeout=90)
+                           env=parts.tess_env(), capture_output=True, timeout=90)
     except (OSError, subprocess.SubprocessError):
         return []
     return [(round(a / up), round(b / up), round(c / up), max(1, round(d / up)), t)
@@ -114,7 +117,8 @@ def _norm(s):
     return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
-TIME = re.compile(r"\b(\d+)\s*d\s*(\d+)\s*h\b|\b(\d+)\s*h\s*(\d+)\s*m\b|^\s*(\d+)\s*m\s*$")
+# Two-part times may have the OCR's slips in them ("lh 59m" for 1h 59m)
+TIME = re.compile(r"\b([\dlIOo]+)\s*d\s*([\dlIOo]+)\s*h\b|\b([\dlIOo]+)\s*h\s*([\dlIOo]+)\s*m\b|^\s*(\d+)\s*m\s*$")
 
 
 def _seconds(text):
@@ -122,11 +126,8 @@ def _seconds(text):
     m = TIME.search(text)
     if not m:
         return None
-    if m.group(1):
-        return (int(m.group(1)) * 24 + int(m.group(2))) * 3600
-    if m.group(3):
-        return int(m.group(3)) * 3600 + int(m.group(4)) * 60
-    return int(m.group(5)) * 60
+    d, dh, h, hm, mins = (int(g.translate(str.maketrans("lIOo", "1100"))) if g else 0 for g in m.groups())
+    return (d * 24 + dh + h) * 3600 + (hm + mins) * 60
 
 
 def _number(text):
@@ -134,7 +135,8 @@ def _number(text):
     t = text.strip().replace(",", "")
     if not re.fullmatch(r"[\dSOoIl]+", t) or not re.search(r"\d", t):
         return None
-    return int(t.translate(str.maketrans("SOoIl", "50011")))
+    n = int(t.translate(str.maketrans("SOoIl", "50011")))
+    return n if n < MOST else None
 
 
 def _station(lines, refineries):
@@ -361,6 +363,8 @@ def _processing(lines, refineries, materials):
     # its left), and read() then tries the rows again scaled up
     totals = [(x, y, float(m.group(1).replace(",", ""))) for x, y, _x2, _h, t in lines if (m := TOTAL.match(t))]
     for tx, ty, val in totals:
+        if val >= MOST:
+            continue
         above = [f for f in found if f[1] < ty and f[0] <= tx]
         if not above:
             continue
@@ -419,6 +423,17 @@ def paid(jobs, job, changes, shot_time):
 
 
 SAME_JOB = 600          # seconds two readings of one job's ready time can be apart
+
+
+def known(jobs, order, shot_time):
+    """The job, collected or not, an order is when its screenshot is read again: the same refinery and materials,
+    ready at the same time. The amounts don't count: they may have been put right by hand since. Or None."""
+    if order["left"] is None:
+        return None
+    mats, ready = {it["mat"] or it["name"] for it in order["items"]}, shot_time + order["left"]
+    return next((j for j in jobs if abs(j.get("ready", 0) - ready) <= SAME_JOB
+                 and {it.get("mat") or it["name"] for it in j["items"]} == mats
+                 and (not order["refinery"] or not j.get("refinery") or j["refinery"] == order["refinery"])), None)
 
 
 def upsert(jobs, order, shot_time, new_id):

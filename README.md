@@ -45,41 +45,45 @@ Everything above works without these.
   refinery jobs from screenshots.
 - **Pillow, numpy and DracoPy** draw your ship on the data screen. Without them you get a plain outline.
 
-Run the commands for your distro, one line at a time.
+First install your distro's packages:
+
+**Arch, CachyOS**
+
+```
+sudo pacman -S --needed tesseract tesseract-data-eng python-pillow python-numpy
+```
 
 **Bazzite**
 
 ```
 brew install tesseract
-pip install --user pillow numpy DracoPy
+pip install --user pillow numpy
 ```
 
 **Fedora**
 
 ```
-sudo dnf install tesseract python3-pillow python3-numpy python3-pip
-pip install --user DracoPy
+sudo dnf install tesseract python3-pillow python3-numpy
 ```
 
 **Ubuntu, Debian**
 
 ```
-sudo apt install tesseract-ocr python3-pil python3-numpy python3-pip
-pip install --user --break-system-packages DracoPy
+sudo apt install tesseract-ocr python3-pil python3-numpy
 ```
 
-On Ubuntu 22.04 and Mint 21, leave out `--break-system-packages`: their pip doesn't know it.
-
-**Arch**
+Then let Quartermaster fetch the rest. This is the same on every distro:
 
 ```
-sudo pacman -S tesseract tesseract-data-eng python-pillow python-numpy python-pip
-pip install --user --break-system-packages DracoPy
+python3 verse-quartermaster.pyz --setup
 ```
 
-DracoPy isn't in the distros' own packages, so it comes from pip. Ubuntu, Debian and Arch block pip unless you
-add `--break-system-packages`. Despite the name, with `--user` it only installs into your home folder and
-doesn't change any system packages.
+It downloads two things to `~/.local/share/sc-planner/parts`, checks them, and tells you if anything is still missing:
+
+- **DracoPy**, from PyPI, in the build for your version of Python. After a Python update the app fetches the new one
+  by itself.
+- **Tesseract's small English file**, which the screen reading is tested with. Arch and CachyOS install a bigger one
+  that is slower and can't read refinery work orders. Your system's own file isn't touched.
 
 If Verse Quartermaster is running, quit it and start it again afterwards.
 
@@ -103,6 +107,11 @@ or .jpg) in `~/.local/share/sc-planner/art`.
 insurance, the pledge it came in, what you paid, whether it's flyable this patch, and its price in the
 pledge store and in game. Group by role, maker, size,
 pledge or source. Ships the import can't match show in amber; edit one to pick the right ship.
+
+*Plan* is for the ships you want next. For each one, choose to buy it in game, buy it with store credit, upgrade a
+ship you own or melt one. You see what each step costs, how much credit and aUEC you'd have left, and whether RSI is
+selling the ship or an upgrade to it now. It also shows when the next buy-back tokens come. It's only a planner, so it
+can't buy, melt or upgrade anything.
 
 ![The ship list](docs/screenshots/fleet.png)
 
@@ -136,8 +145,9 @@ hour, and the best ore to mine.
   chosen band of Stanton's Aaron Halo.
 - **Refinery jobs**: your jobs at refineries with time left and what they're worth. You get a desktop
   notification when one is ready. Take a screenshot of the work order at the terminal and the job is added
-  for you (needs Tesseract and Pillow). Its cost is filled in from your balance if you made one payment in the
-  three minutes before.
+  for you (needs Tesseract and Pillow). The job's cost is filled in from your balance if you made one payment in
+  the three minutes before. If a job was missed, *Read screenshots again* goes through the last three days'
+  screenshots.
 
 ### Items & crafting
 - **Item finder**: search any item and see every way to get it: shops with prices, the player market,
@@ -154,8 +164,8 @@ A full-screen page for a small monitor beside the game, built for a 7" 1024x600 
 *Data screen* at the top of the app, from the menu entry's *Data screen* action, or with
 `python3 verse-quartermaster.pyz --screen`. It can also open by itself when the game starts.
 
-It has six pages. Change page with the left and right arrow keys, or tap the left or right of the screen.
-Keys 1 to 6 go straight to a page:
+It has seven pages. Change page with the left and right arrow keys, or tap the left or right of the screen.
+Keys 1 to 7 go straight to a page:
 
 | Page | Shows |
 | --- | --- |
@@ -165,9 +175,10 @@ Keys 1 to 6 go straight to a page:
 | COMBAT | Kills, ships destroyed near you and by whom, and your legal status. In a ship, its shields and hull and what this fight has cost it |
 | MINING | The RS signatures you scan, named (*Corundum x4*) with what each sells for, your refinery jobs and what you've scanned this session |
 | SALVAGE | The claim you're working, wreck scans, RMC and CMAT prices, your ship and claims done |
+| HAULING | All your hauling contracts: the next stop, then the rest in the order to fly them, with what to load and drop at each. It shows what's aboard, what was lost with the ship and whether it all fits. Stops that two contracts share are marked, and so are ones a Hull C can't load at. What you've earned today is kept if you restart the game |
 
-It opens full screen on a 1024x600 monitor, or the smallest of several. On KDE Plasma this goes through a KWin script; on other desktops move it there
-yourself the first time.
+It opens full screen on a 1024x600 monitor, or the smallest of several. On KDE Plasma a KWin script does
+this. On other desktops, move it there yourself the first time.
 
 Scan signatures are read off the game's screen. The game doesn't log them or send them in telemetry,
 so this is the only way to get them. Turn on **Scan reading** at the top of the app. It only looks while the
@@ -272,6 +283,8 @@ python3 tests/test_page.py 47900 shots/    # clicks through the page in Chromium
 python3 tests/test_screen.py 47900 shots/  # the data screen's pages (needs Playwright)
 python3 tests/test_scan_reader.py         # the scan reader keeping markers apart, and its voting
 python3 tests/test_screen_window.py       # finding the data screen's browser, so it closes with the game
+python3 tests/test_actions.py             # every button has an action behind it
+python3 tests/test_parts.py               # what --setup fetches and keeps
 ```
 
 Set `VQ_SCREEN_REPLAY` to one of `tests/screen/*.jsonl` before `run_fake.py` to give the data screen

@@ -552,7 +552,7 @@ async function uexReport() {
   if (!form.has && !await uexKeys(form)) return;
   form = (await uexCall("form")).form;
   if (!form.trades.length) {
-    return message("No trades to report: it takes your own sales and purchases on LIVE from the last 3 days, once the cargo has been named.", "Report to UEX");
+    return message("No trades to report: it takes your own sales and purchases on LIVE or HOTFIX from the last 3 days, once the cargo has been named.", "Report to UEX");
   }
   const pick = (list, val) => { const s = el("select", {}, list.map(([v, t]) => el("option", { value: v }, t))); if (val != null) s.value = val; return s; };
   const trade = pick(form.trades.map((t, i) => [i, (t.sent ? "✓ " : "") + t.label]));
@@ -754,7 +754,7 @@ class Tab {
       }));
       if (!g.dataset.c) showPage(g, store.get("page:" + g.dataset.group, $(":scope > nav button", g).dataset.p));
     });
-    $$("button[data-a]", root).forEach(b => b.addEventListener("click", () => this.call(b.dataset.a)));
+    $$("button[data-a]", root).forEach(b => b.addEventListener("click", () => "refresh" in b.dataset ? this.ask(b) : this.call(b.dataset.a)));
     $$("button[data-js]", root).forEach(b => b.addEventListener("click", () => handlers[b.dataset.js](this, b)));
     $$("[data-split]", root).forEach(initSplit);
   }
@@ -820,6 +820,25 @@ class Tab {
       }, res.poll);
     }
     return res;
+  }
+
+  // A Refresh button says it's working, then that it's done: new prices often look just like the old ones
+  working(busy, err) {
+    if (this.asked && !busy && Date.now() - this.asked.at > 700) {
+      const { b, text, failed } = this.asked;
+      this.asked = null;
+      b.textContent = err || failed ? "Failed" : "Done";
+      setTimeout(() => { b.textContent = text; b.disabled = false; }, 1500);
+    }
+  }
+
+  ask(b) {
+    if (this.asked) return;
+    this.asked = { b, text: b.textContent, at: Date.now() };
+    b.style.minWidth = `${b.offsetWidth}px`;       // so the row doesn't jump
+    b.disabled = true;
+    b.textContent = "Working…";
+    this.call(b.dataset.a).then(res => { if (this.asked) this.asked.failed = !res; pollSoon(); });
   }
 
   fill(changed = "") { return this.call("fill", { _changed: changed }); }
@@ -1132,6 +1151,20 @@ const handlers = {
     }
   },
 
+  async "plan-add"(tab) { planForm(tab, null); },
+  async "plan-edit"(tab) {
+    const s = tab.tables.plan.selected();
+    if (s.length === 1) planForm(tab, s[0]); else message("Click a ship in the plan first.");
+  },
+  async "plan-remove"(tab) {
+    const sel = tab.tables.plan.selected();
+    if (!sel.length) return message("Click a ship in the plan first.");
+    const names = tab.tables.plan.flat.filter(r => sel.includes(String(r.id))).map(r => r.c[1]);
+    if (await confirmBox(`Take ${names.join(", ")} out of the plan?`, "Remove", "Remove")) {
+      tab.apply(await api("/api/tab/fleet/plan_remove", { sel }));
+    }
+  },
+
   async "no-land"(tab) {
     const picked = ["salvage", "s_refine"].flatMap(t => {
       const tt = tab.tables[t];
@@ -1236,7 +1269,7 @@ const handlers = {
 };
 
 const doubles = {
-  fleet: { ships: tab => handlers["edit-ship"](tab) },
+  fleet: { ships: tab => handlers["edit-ship"](tab), plan: (tab, id) => planForm(tab, id) },
   finder: { market: (tab, url) => { if (/^https:\/\//.test(url)) window.open(url, "_blank", "noopener"); } },
   money: { orders: tab => handlers["open-post"](tab), r_jobs: (tab, id) => jobForm(tab, id) },
 };
@@ -1273,6 +1306,34 @@ async function shipForm(tab, id) {
       id, vehicle: combo.value, name: combo.text(), nickname: nick.value,
       source: source.value, insurance: ins.value, pledge: pledge.value, cost: cost.value,
     }).catch(notSaved);
+    if (res.message && !res.tables) { await message(res.message); continue; }
+    tab.apply(res);
+    return;
+  }
+}
+
+async function planForm(tab, id) {
+  const { form, message: gone } = await api("/api/tab/fleet/plan_form", { id });
+  if (!form) return message(gone);
+  const shipBox = el("div", { class: "combo" });
+  const combo = new Combo(shipBox, () => {}, true);
+  combo.setOptions(form.ships, form.vehicle);
+  const pick = (pairs, value) => {
+    const s = el("select", {}, pairs.map(([v, label]) => el("option", { value: v }, label)));
+    if (value) s.value = value;
+    return s;
+  };
+  const how = pick(form.hows, form.how), from = pick(form.from_ships, form.from);
+  const fromLabel = el("label", {}, "Which ship:");
+  const show = () => { from.hidden = fromLabel.hidden = !form.uses.includes(how.value); };
+  how.addEventListener("change", show);
+  show();
+  const grid = el("div", { class: "form" }, el("label", {}, "Ship you want:"), shipBox,
+    el("label", {}, "How:"), how, fromLabel, from);
+  for (;;) {
+    if (await dialog(form.edit ? "Edit plan" : "Add to plan", grid, [["no", "Cancel"], ["ok", "OK", true]]) !== "ok") return;
+    combo.close(true);
+    const res = await api("/api/tab/fleet/plan_save", { id, vehicle: combo.value, how: how.value, from: from.value }).catch(notSaved);
     if (res.message && !res.tables) { await message(res.message); continue; }
     tab.apply(res);
     return;
@@ -1391,6 +1452,7 @@ function showHead(b) {
 }
 
 async function poll() {
+  pollTimer = 0;
   let st;
   try {
     st = await api("/api/status");
@@ -1406,6 +1468,7 @@ async function poll() {
   for (const [name, s] of Object.entries(st)) {
     const t = tabs[name];
     if (!t) continue;
+    t.working(s.busy, s.err);
     const h = heads.get(headOf(name)) || [false, false, []];
     h[0] = h[0] || s.busy;
     h[1] = h[1] || (!s.busy && !!s.err && !s.ready);
@@ -1424,7 +1487,15 @@ async function poll() {
     b.classList.toggle("err", !isBusy && err);
     b.title = tip.join("\n");
   }
-  setTimeout(poll, busy ? 600 : 4000);
+  pollTimer = setTimeout(poll, busy || Object.values(tabs).some(t => t.asked) ? 600 : 4000);
+}
+let pollTimer = 0;
+// Look now, not at the next turn; 0 while a poll is on its way, which then looks again soon by itself
+function pollSoon() {
+  if (!pollTimer) return;
+  clearTimeout(pollTimer);
+  pollTimer = 0;
+  poll();
 }
 
 // The bottom line: this version and the game's patch. Tabs put loading and error messages there while they last.

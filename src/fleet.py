@@ -5,7 +5,8 @@ crew, its insurance and pledge, whether it's flyable this patch (and its loaners
 what it costs in the pledge store and in game.
 
 Data: UEX (api.uexcorp.space): vehicles (maker, role, size, concept or flyable, loaners; a ship
-RSI's ship matrix calls flight-ready, or one in FLYABLE_NOW, is flyable whatever UEX says),
+RSI's ship matrix calls flight-ready, or one in FLYABLE_NOW, is flyable whatever UEX says; a ship UEX
+doesn't have yet comes from that matrix),
 vehicles_prices (pledge store) and vehicles_purchases_prices_all (in-game shops); what the pledge
 store sells now from RSI's own upgrade tool. Your fleet is
 kept in fleet.json next to the app's cache, not in the cache, so a refresh never loses it."""
@@ -19,7 +20,7 @@ import urllib.parse
 import urllib.request
 
 from crafting import AMBER, CACHE, DIM, GREEN, _get, matches
-from itemfinder import PRICE_MAX_AGE, STATIC_MAX_AGE, UEX, _cached, money
+from itemfinder import PRICE_MAX_AGE, STATIC_MAX_AGE, UEX, _cached, _read, money
 from ships import ROLES, _listings, with_known
 import threading
 
@@ -35,7 +36,7 @@ PADS = {"XS": "Snub", "S": "Small", "M": "Medium", "L": "Large", "XL": "Capital"
 SIZE_ORDER = {"Snub": 0, "Small": 1, "Medium": 2, "Large": 3, "Capital": 4, "Vehicle": -1}
 INSURANCE = ["LTI", "120 months", "72 months", "24 months", "12 months", "6 months", "3 months", "None"]
 SOURCES = ["Pledge", "Bought in game", "Gift / reward"]
-VEHICLES = "fleet_ships.json"       # UEX ships, shared with the Careers tab
+VEHICLES = "fleet_ships2.json"      # UEX ships and the few only RSI lists, shared with the Careers tab
 
 
 def norm(s):
@@ -58,6 +59,38 @@ def _vehicles():
             "concept": bool(v.get("is_concept")), "salvage": bool(v.get("is_salvage")),
             "loaners": [x for x in str(v.get("ids_vehicles_loaners") or "").split(",") if x.strip()],
         }
+    try:
+        out.update(only_rsi(out, _rsi_matrix()))
+    except Exception:   # RSI unreachable: the ones found last time
+        old = (_read(os.path.join(CACHE, VEHICLES)) or {}).get("data") or {}
+        out.update({vid: v for vid, v in old.items() if vid.startswith(RSI_ID) and not Matcher(out)(v["name"])})
+    return out
+
+
+RSI_ID = "rsi-"         # ids of the ships that come from RSI's ship matrix, not UEX
+
+
+def only_rsi(vehicles, matrix):
+    """RSI's ships that UEX doesn't have (the Greycat MFC for weeks after it came out), as UEX's are kept.
+    One is left out if any UEX ship's name holds all its words: RSI's "Nova" is UEX's "Tumbril Nova Tank"."""
+    match, have, out = Matcher(vehicles), [words(v["name"]) for v in vehicles.values()], {}
+    for s in matrix:
+        name = html.unescape(s.get("name") or "").strip()
+        need = store_key(name) or words(name)
+        if not name or not s.get("id") or match(name) or any(need <= h for h in have):
+            continue
+        ready = s.get("production_status") == "flight-ready"
+        # RSI doesn't say what's a ground vehicle, but a finished one has no flight speed
+        ground = ready and not float(s.get("scm_speed") or 0)
+        maker = html.unescape((s.get("manufacturer") or {}).get("name") or "")
+        focus = html.unescape(s.get("focus") or "").lower()
+        out[f"{RSI_ID}{s['id']}"] = {
+            "name": f"{maker.split()[0]} {name}" if maker else name, "short": name, "slug": "", "maker": maker,
+            "scu": int(float(s.get("cargocapacity") or 0)), "crew": str(s.get("max_crew") or ""),
+            "roles": ([focus] if focus else []) + (["ground vehicle"] if ground else []),
+            "size": "Vehicle" if ground else {"snub": "Snub", "small": "Small", "medium": "Medium", "large": "Large",
+                                              "capital": "Capital"}.get((s.get("size") or "").lower(), ""),
+            "concept": not ready, "salvage": False, "loaners": []}
     return out
 
 
@@ -86,12 +119,29 @@ def _rsi_store():
     """What RSI's pledge store sells now (public, no sign-in): {name key: sale}. Prices, warbonds and what a
     CCU can upgrade into from its upgrade tool; whether a ship can be bought on its own from the store's
     ship list, as its "Available for purchase" filter shows it (the upgrade tool lists nearly every ship)."""
-    body = json.dumps({"query": "query { ships { name msrp skus { title price available } } }"}).encode()
+    body = json.dumps({"query": "query { ships { id name msrp skus { title price available } } }"}).encode()
+    ships = _rsi_upgrade_tool(body)["ships"]
+    offered = _rsi_upgrades(ships)
+    return with_sale({" ".join(sorted(store_key(s["name"]))): dict(store_sale(s), upgrade_to=s["id"] in offered)
+                      for s in ships}, _rsi_for_sale())
+
+
+def _rsi_upgrade_tool(body):
     req = urllib.request.Request(RSI_UPGRADES, data=body, headers={
         "Content-Type": "application/json", "User-Agent": "verse-quartermaster/1.0"})
     with urllib.request.urlopen(req, timeout=60) as r:
-        ships = json.load(r)["data"]["ships"]
-    return with_sale({" ".join(sorted(store_key(s["name"]))): store_sale(s) for s in ships}, _rsi_for_sale())
+        return json.load(r)["data"]
+
+
+def _rsi_upgrades(ships):
+    """The ids of the ships RSI has an upgrade to now: what it offers the cheapest ship. The full list's SKUs
+    don't say: a Hull C has one marked available while no ship can be upgraded to it."""
+    low = min((s for s in ships if s.get("msrp")), key=lambda s: s["msrp"])
+    body = json.dumps({"query": "query($id: Int) { to(from: $id) { ships { id } } }", "variables": {"id": low["id"]}}).encode()
+    offered = {s["id"] for s in _rsi_upgrade_tool(body)["to"]["ships"]}
+    if not offered:
+        raise ValueError("RSI's upgrade tool listed no upgrades")
+    return offered
 
 
 RSI_GRAPHQL = "https://robertsspaceindustries.com/graphql"
@@ -123,7 +173,7 @@ def _rsi_for_sale():
 
 def with_sale(store, for_sale):
     """The upgrade tool's ships, on sale when the store's list ({name: price}) sells them on their own, and
-    a warbond on sale only then too. upgrade_to, what a store CCU can upgrade into, is the upgrade tool's to
+    a warbond on sale only then too. upgrade_to, whether there's an upgrade to it now, is the upgrade tool's to
     say. A ship the list sells that the upgrade tool doesn't have (the PTV) is added at the list's price."""
     keys = {" ".join(sorted(store_key(n))): price for n, price in for_sale.items()}
     out = {k: dict(s, upgrade_to=s.get("upgrade_to", s["on_sale"]), on_sale=k in keys,
@@ -183,6 +233,7 @@ def _shorter_in_store(keys, store):
 def with_store(pledge, vehicles, store):
     """UEX's pledge prices with RSI's own on-sale state: a ship RSI doesn't list isn't on sale."""
     out = {}
+    pledge = {**{vid: {"price": 0, "warbond": 0} for vid in vehicles if vid.startswith(RSI_ID)}, **pledge}
     for vid, p in pledge.items():
         name = (vehicles.get(vid) or {}).get("name") or p.get("name") or ""
         # UEX's full names lead with the maker ("Aegis Reclaimer", "RSI Scorpius"); RSI's don't
@@ -204,13 +255,17 @@ FLYABLE_NOW = {
 }
 
 
-def _rsi_flight_ready():
-    """Names of the ships RSI's ship matrix (public, no sign-in) calls flight-ready."""
+def _rsi_matrix():
+    """RSI's ship matrix (public, no sign-in): every ship it lists."""
     req = urllib.request.Request(RSI_MATRIX, headers={"User-Agent": "verse-quartermaster/1.0",
                                                       "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as r:
-        ships = json.load(r)["data"]
-    return sorted(html.unescape(s["name"]) for s in ships if s.get("production_status") == "flight-ready")
+        return json.load(r)["data"]
+
+
+def _rsi_flight_ready():
+    """Names of the ships RSI's ship matrix calls flight-ready."""
+    return sorted(html.unescape(s["name"]) for s in _rsi_matrix() if s.get("production_status") == "flight-ready")
 
 
 def with_flyable(vehicles, ready):
@@ -229,8 +284,8 @@ def load(force=False, progress=None):
         ready = []
     vs = with_flyable(vs, ready)
     pledge = _cached("fleet_pledge_usd.json", STATIC_MAX_AGE, _pledge_prices, force, progress, "UEX pledge prices")
-    try:    # Which ships are on sale changes often, so RSI's own store is asked every 6 hours (store4: SKUs read by title)
-        store = _cached("fleet_rsi_store4.json", PRICE_MAX_AGE, _rsi_store, force, progress, "RSI pledge store")
+    try:    # Which ships are on sale changes often, so RSI's own store is asked every 6 hours (store5: upgrades as offered)
+        store = _cached("fleet_rsi_store5.json", PRICE_MAX_AGE, _rsi_store, force, progress, "RSI pledge store")
         pledge = with_store(pledge, vs, store)
     except Exception:   # RSI unreachable: fall back to UEX's (older) on-sale flags
         pass

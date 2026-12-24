@@ -142,7 +142,9 @@ def game_dirs():
 
 
 def _log_files():
-    for d in game_dirs():
+    """The logs of LIVE, and of HOTFIX beside it, which shares its account."""
+    live = game_dirs()
+    for d in dict.fromkeys(live + [os.path.join(os.path.dirname(d), "HOTFIX") for d in live]):
         yield os.path.join(d, "Game.log")
         logs = os.path.join(d, "logbackups")
         try:

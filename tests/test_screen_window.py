@@ -39,5 +39,39 @@ check(not sw.started_with(cmd("chrome", f"--user-data-dir={PROFILE} backup"), wa
 check(sw.started_with(cmd("chrome", "--user-data-dir=/tmp/P backup"), {"--user-data-dir=/tmp/P backup"}),
       "a profile with a space in it still matches itself")
 
+# Browser processes left without a window: told by the page not asking the app for anything
+import json  # noqa: E402
+import threading  # noqa: E402
+from http.server import BaseHTTPRequestHandler, HTTPServer  # noqa: E402
+hello = {}
+
+
+class App(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(json.dumps(hello).encode())
+
+    def log_message(self, *a):
+        pass
+
+
+httpd = HTTPServer(("127.0.0.1", 0), App)
+threading.Thread(target=httpd.serve_forever, daemon=True).start()
+url = f"http://127.0.0.1:{httpd.server_address[1]}/"
+real_age, sw.age = sw.age, lambda pid: 500
+for seen, want, what in ((0.4, True, "a page asking all the time is open"), (60, True, "a covered one, once a minute, too"),
+                         (300, False, "silent for five minutes: left over"), (None, False, "never asked: left over")):
+    hello["screen_seen"] = seen
+    check(sw.showing(url, [1], wait=0.2) is want, what)
+hello.clear()
+check(sw.showing(url, [1], wait=0.2), "an app too old to say: left alone")
+httpd.shutdown()
+httpd.server_close()
+check(sw.showing(url, [1], wait=0.2), "an app that doesn't answer: left alone")
+sw.age = lambda pid: 5
+check(sw.showing(url, [1], wait=0.2), "a browser just started gets time")
+check(0 <= real_age(os.getpid()) < 60 and real_age(0) == 0, "how long a process has run")
+
 print("all ok" if not fails else f"{fails} failed")
 sys.exit(1 if fails else 0)

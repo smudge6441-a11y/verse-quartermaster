@@ -15,6 +15,7 @@ FILE = os.path.expanduser("~/.local/share/sc-planner/game/sightings.json")
 KIOSK = os.path.join(uex.SHOTS, "Kiosk")
 KEEP_S = 7 * 86400
 TOGETHER_S = 1800       # screenshots of one place this close together make one report
+SAME_VISIT_S = 120      # one with no place is from the same terminal as another this close to it
 
 _lock = threading.RLock()
 
@@ -72,6 +73,8 @@ def take(name, place, commodities):
     rec = {"at": _taken(path), "place": place or "", **got}
     with _lock:
         d = {k: r for k, r in load().items() if time.time() - r["at"] < KEEP_S}
+        # the UEX… window reads it too when it's opened before this is done, not knowing the place
+        rec["place"] = rec["place"] or d.get(name, {}).get("place", "")
         d[name] = rec
         _save(d)
     return rec
@@ -101,6 +104,9 @@ def lists(now=None):
         if not r["rows"] or now - r["at"] > uex.KEEP_S:
             continue
         last = out[-1] if out else None
+        if last and r["at"] - last["last"] <= SAME_VISIT_S and not (last["place"] and r["place"]):
+            place = last["place"] or r["place"]
+            last["place"], r = place, dict(r, place=place)
         if not last or last["place"] != r["place"] or r["at"] - last["last"] > TOGETHER_S \
                 or (last["at"] in gone and r["at"] - last["last"] > 60):       # that report has been sent: this is a new look
             last = {"key": name, "at": r["at"], "place": r["place"], "shots": [], "missed": 0, "rows": {}}

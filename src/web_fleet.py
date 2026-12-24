@@ -8,12 +8,14 @@ import time
 import uuid
 
 import fleet
+import gamelog
 import hangarmanager as hm
+import ship_plan
 from crafting import AMBER, DIM, GREEN, matches
 from fleet import INSURANCE, SIZE_ORDER, SOURCES, Matcher, dollars, load_fleet, load_modules, save_fleet
 from itemfinder import money
 from ship_modules import with_module
-from web_common import Job, Row, View, options, table
+from web_common import Job, Row, View, num, options, table
 
 GROUP_BY = [("role", "Role"), ("maker", "Maker"), ("size", "Size"), ("pledge", "Pledge"), ("source", "Got it from"),
             ("", "Nothing")]
@@ -72,7 +74,13 @@ class FleetView(View):
 
     @property
     def extra_ver(self):
-        return self.changed + datetime.date.today().toordinal()     # a new day: "3 days ago" moves on
+        ver = self.changed + datetime.date.today().toordinal()     # a new day: "3 days ago" moves on
+        if self.cfg.get("fleet_plan"):      # the plan goes by your balance
+            try:
+                ver += int(gamelog.SPENDS_FILE.stat().st_mtime)
+            except OSError:
+                pass
+        return ver
 
     def loaded(self, d):
         with self.lock:
@@ -240,7 +248,8 @@ class FleetView(View):
 
     def controls(self):
         c = self.cfg
-        return {"search": {"value": c.get("fleet_search", "")},
+        return {"credit": {"value": c.get("fleet_credit", "")},
+                "search": {"value": c.get("fleet_search", "")},
                 "by": options(GROUP_BY, c.get("fleet_by", "role")),
                 "flyable": {"value": c.get("fleet_flyable", False)},
                 "auto": {"value": c.get("fleet_auto", True),
@@ -256,6 +265,8 @@ class FleetView(View):
                 if self.cfg["fleet_auto"]:
                     self.save()
                     self.sync_hangar()
+            if "credit" in p:
+                self.cfg["fleet_credit"] = "" if p["credit"] is None else max(num(p["credit"]), 0)
             self.save()
         if not self.d:
             return self.waiting("ship data")
@@ -310,8 +321,9 @@ class FleetView(View):
         out = {"tables": {"ships": table(cols, rows, sort=(0, "asc"), tips=tips, tree=bool(by), open_all=True,
                                          multi=True, stretch=9,
                                          empty="Your fleet is empty: Import from Hangar Manager, or Add ship…")}}
-        out["text"] = self.hangar_age()
-        out["html"] = {"readout": self.readout()}
+        out["text"] = dict(self.hangar_age(), tokens=ship_plan.next_tokens(datetime.date.today()))
+        out["tables"]["plan"], total = self.fill_plan()
+        out["html"] = {"readout": self.readout(), "plan_total": total}
         out["tables"]["mods"], out["labels"], out["tips"] = self.fill_modules(words)
         return out
 
@@ -447,6 +459,96 @@ class FleetView(View):
         tip = (f"{len(bought)} bought as add-ons, ${value:,.2f} in all; {len(self.modules) - len(bought)} in packs"
                if self.modules else "Import from Hangar Manager to see your ship modules and add-ons")
         return t, {"mods": label}, {"mods": tip}
+
+    # Plan: the ships you want next (ship_plan.py)
+
+    @property
+    def plan(self):
+        return self.cfg.setdefault("fleet_plan", [])
+
+    def fill_plan(self):
+        """The plan's table, and the strip over it: (table, html)."""
+        vs, balance = self.vehicles, gamelog.last_balance()
+        steps, credit, auec = ship_plan.work_out(self.plan, self.ships, self.d["pledge"], self.d["ingame"],
+                                                 num(self.cfg.get("fleet_credit")), balance)
+        colours = {"done": GREEN, "ready": GREEN, "check": AMBER, "short": AMBER, "wait": DIM}
+        rows = []
+        for n, s in enumerate(steps, 1):
+            how = {"auec": "Buy in game", "credit": "Buy with store credit"}.get(s["how"])
+            if not how:
+                how = ("Upgrade the " if s["how"] == "upgrade" else "Melt the ") + (s["from"]["name"] if s["from"] else "?")
+                if s["how"] == "melt" and not s["from"]:
+                    how = "Buy with store credit (melted)"
+            store = (self.d["pledge"].get(s["vehicle"]) or {}).get("price") or 0
+            paid = s["cost"] is not None
+            r = Row([n, vs[s["vehicle"]]["name"] if s["vehicle"] in vs else "?", how, f"${store:,.0f}" if store else "",
+                     money(s["auec"]) if s["auec"] else "",
+                     ("" if s["cost"] >= 0 else "+") + f"${abs(s['cost']):,.0f}" if paid else "",
+                     s["text"]], id=s["id"])
+            r.right(3, 4, 5).bold(1).color(6, colours[s["state"]])
+            if paid and s["cost"] < 0:
+                r.tooltip(5, "Melting gives more than the ship costs: this much is left over")
+            if s["how"] == "melt" and s["from"]:
+                r.tooltip(2, f"Melting gives {s['from']['cost']} of store credit, and takes everything in that pledge")
+            if s["state"] == "done":
+                r.cls = "dim"
+            rows.append(r)
+        cols = ["", "Ship", "How", "Store price", "In-game price", "Store credit used", "Now"]
+        tips = {3: "In RSI's store, before tax", 4: "Cheapest in-game shop price, from UEX (player-reported)",
+                6: "Whether you can do it now: RSI's store is checked every 6 hours, or when you press Refresh ship data"}
+        t = table(cols, rows, tips=tips, stretch=6, sortable=False,
+                  empty="No ships planned yet: Add to plan…")
+        if not steps:
+            return t, ""
+        cells = [("Store credit after", f"-${-credit:,.0f}" if credit < 0 else f"${credit:,.0f}", "",
+                  "Your store credit once everything planned from RSI is bought, before tax")]
+        if balance is not None:
+            cells += [("aUEC now", f"{balance:,.0f}", "", "Your balance when Quartermaster last saw it change"),
+                      ("aUEC after", f"{auec:,.0f}", "", "Once everything planned in game is bought")]
+        return t, "".join(f'<div title="{html.escape(tip)}"><span>{name}</span><b>{n}</b><i>{unit}</i></div>'
+                          for name, n, unit, tip in cells)
+
+    def do_plan_form(self, p):
+        """What the Add / Edit form needs."""
+        if not self.d:
+            return {"message": "The ship list is still downloading. Try again in a moment."}
+        it = next((x for x in self.plan if x["id"] == p.get("id")), None)
+        if p.get("id") and not it:
+            return {"message": "That ship isn't in the plan any more."}
+        return {"form": {"ships": [[vid, v["name"]] for vid, v in sorted(self.vehicles.items(), key=lambda x: x[1]["name"].lower())],
+                         "hows": ship_plan.HOW, "uses": ship_plan.USES_SHIP, "edit": bool(it),
+                         "from_ships": [[e["id"], f"{e['name']} ({e['cost']})"] for e in ship_plan.usable(self.ships)],
+                         "vehicle": it["vehicle"] if it else "", "how": it["how"] if it else "auec",
+                         "from": it.get("from", "") if it else ""}}
+
+    def do_plan_save(self, p):
+        if not self.d:
+            return {"message": "The ship list is still downloading. Try again in a moment."}
+        vid, how = p.get("vehicle"), p.get("how")
+        if vid not in self.d["vehicles"] or how not in dict(ship_plan.HOW):
+            return {"message": "Pick a ship from the list."}
+        src = p.get("from") if how in ship_plan.USES_SHIP else ""
+        if how in ship_plan.USES_SHIP and src not in {e["id"] for e in ship_plan.usable(self.ships)}:
+            return {"message": "Pick which of your ships to use."}
+        old = next((x for x in self.plan if x["id"] == p.get("id")), None)
+        if p.get("id") and not old:
+            return {"message": "That ship isn't in the plan any more."}
+        if any(x["vehicle"] == vid and x is not old for x in self.plan):
+            return {"message": "That ship is already in the plan."}
+        if old is None and vid in self.owned():
+            return {"message": "That ship is already in your fleet."}
+        new = {"vehicle": vid, "how": how, "from": src}
+        if old:
+            old.update(new)
+        else:
+            self.plan.append(dict(new, id=uuid.uuid4().hex[:12]))
+        self.save()
+        return self.do_fill({})
+
+    def do_plan_remove(self, p):
+        self.cfg["fleet_plan"] = [x for x in self.plan if x["id"] not in set(p.get("sel") or [])]
+        self.save()
+        return self.do_fill({})
 
     def do_import(self, p):
         """Read the hangar the Hangar Manager extension saved in the browser."""

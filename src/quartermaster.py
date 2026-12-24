@@ -10,6 +10,7 @@ page stops it. Running it again while it's running just opens the window again.
   quartermaster.py [--port N] [--no-window | --background]
   quartermaster.py --screen [FLIGHT | NAV | MISSIONS | COMBAT | MINING | SALVAGE | NEXT | QUIT]
   quartermaster.py --terminal
+  quartermaster.py --setup
 
 --no-window starts the server only and prints its address (for testing, or to open it in any browser).
 --background starts it with no window, for starting at login: it follows the game (game_companion.py),
@@ -17,7 +18,8 @@ and running it again the usual way opens the window. Does nothing if it's alread
 --screen opens the cockpit data screen (screen.py) full screen on a small monitor, starting the app without
 its main window if it isn't running. With a page name it only switches the screen to that page (the Stream
 Deck's keys); QUIT closes it.
---terminal takes a screenshot of the commodity terminal you're at and reads its prices (terminal_shot.py)."""
+--terminal takes a screenshot of the commodity terminal you're at and reads its prices (terminal_shot.py).
+--setup fetches the optional parts it can and says what else is missing (parts.py)."""
 
 import contextlib
 import json
@@ -25,6 +27,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import urllib.request
 import webbrowser
 
@@ -110,8 +113,22 @@ def screen_command(args):
     return True
 
 
+def renew_parts():
+    """Python was updated: get its DracoPy again, so ships stay 3D (only if --setup got it before)."""
+    try:
+        import parts
+        if parts.renew():
+            import holo
+            holo.DracoPy = parts.draco()
+    except Exception as e:
+        print(f"parts: {e}", flush=True)
+
+
 def main():
     args = sys.argv[1:]
+    if "--setup" in args:
+        import parts
+        sys.exit(parts.setup())
     if "--terminal" in args:
         import terminal_shot
         sys.exit(0 if terminal_shot.take(running()) else 1)
@@ -148,6 +165,7 @@ def main():
     def show():
         open_window(url)
 
+    threading.Thread(target=renew_parts, daemon=True, name="parts").start()
     import screen_window
     httpd.app.companion.open_window = show     # opens the window when the game starts, if turned on
     httpd.app.companion.open_screen = lambda: screen_window.open_screen(url)   # and the data screen

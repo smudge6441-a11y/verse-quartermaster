@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 
+import parts
 import scan_reader
 from refscreen import tsv_lines
 
@@ -25,7 +26,7 @@ def _tesseract(img, psm, *more):
     img.save(buf, "PNG")
     try:
         r = subprocess.run([exe, "-", "-", "--psm", str(psm), *more, "tsv"], input=buf.getvalue(), capture_output=True, timeout=40,
-                           env=dict(os.environ, OMP_THREAD_LIMIT="1"), preexec_fn=lambda: os.nice(15))
+                           env=parts.tess_env(), preexec_fn=lambda: os.nice(15))
     except (OSError, subprocess.SubprocessError):
         return ""
     return r.stdout.decode("utf-8", "replace")
@@ -132,6 +133,29 @@ def _price(img, box):
     cut = strip.crop((max(0, (marks[0][1] + marks[1][0]) // 2), 0, strip.width, strip.height))
     got = _twice(cut, r"(\d{1,3}(?: ?[,.] ?\d{3})+|\d+)\s*/?\s*[S5$]")
     return got if got and got[0] else None
+
+
+def _height(img, box):
+    """How tall the marks in a price line are, as a share of the box: a line cut off by the edge of the list is short."""
+    strip = _strip(img, box)
+    tall, start = [], None
+    for x in range(strip.width + 1):
+        on = x < strip.width and max(strip.crop((x, 0, x + 1, strip.height)).tobytes()) > 120
+        if on and start is None:
+            start = x
+        elif not on and start is not None:
+            rows = [y for y in range(strip.height) if max(strip.crop((start, y, x, y + 1)).tobytes()) > 120]
+            tall.append((rows[-1] - rows[0] + 1) / strip.height)
+            start = None
+    return sorted(tall)[len(tall) // 2] if tall else 0
+
+
+def _whole(rows):
+    """rows without the lines cut off by the edge of the list, where 150,000 can be read as 1 and both ways of reading it
+    agree: the ones clearly shorter than the others, or than any whole line when it's the only one."""
+    tall = sorted(r["tall"] for r in rows)
+    least = max(.48, .85 * tall[len(tall) // 2]) if tall else 0
+    return [r for r in rows if r["tall"] >= least]
 
 
 def _cells(img, box):
@@ -245,7 +269,7 @@ def _rows(big, lines, names, at, rows, orange):
         m = re.search(r"([\d,.OoIl]+)\s*[S5$]C[UO]\s*$", t)
         if not m or "/" in t or x < hx + 850 * u or y < hy + 250 * u:
             continue
-        left = [(abs(ln[1] - y), ln) for ln in lines if ln[0] < hx + 420 * u and hx + (70 if orange else 150) * u < ln[0] and (-105 if orange else -75) * u < ln[1] - y < 25 * u]
+        left = [(abs(ln[1] - y), ln) for ln in lines if ln[0] < hx + 420 * u and hx + (70 if orange else 50) * u < ln[0] and (-105 if orange else -75) * u < ln[1] - y < 25 * u]
         found = next(((n, low) for _d, ln in sorted(left) if (n := (two := _two_lines(big, ln, lines, names, u))[0]) for low in two[1:]), None)
         if not found:
             missed += 1
@@ -254,14 +278,16 @@ def _rows(big, lines, names, at, rows, orange):
         if cid in rows:
             continue
         scu = _twice(_strip(big, (x - 14 * u, y - 5 * u, x2 + 10 * u, y + h + 10 * u)), r"([\d,.OoIl]+)\s*[S5$]C[UO]")
-        below = " ".join(ln[4] for ln in lines if ln[0] < hx + 420 * u and 45 * u < ln[1] - at[1] < (140 if orange else 115) * u).lower()
+        # (read together with the bar beside it, the level starts higher up)
+        below = " ".join(ln[4] for ln in lines if ln[0] < hx + 420 * u and 25 * u < ln[1] - at[1] < (140 if orange else 115) * u).lower()
         level = next((n for word, n in LEVELS if word in below), 0)
-        price = (_orange_price if orange else _price)(big, (x2 - 330 * u, y + h + 18 * u, x2 + 12 * u, y + h + (105 if orange else 72) * u))
+        box = (x2 - 330 * u, y + h + 18 * u, x2 + 12 * u, y + h + (105 if orange else 72) * u)
+        price = (_orange_price if orange else _price)(big, box)
         if not price or not scu:
             missed += 1
             continue
         rows[cid] = {"id_commodity": int(cid), "name": name, "price": price[0], "sure": price[1] and scu[1], "scu": scu[0],
-                     "level": level if scu[0] else 1, "y": y}
+                     "level": level if scu[0] else 1, "y": y, "tall": 1 if orange else _height(big, box)}      # (_cells looks for itself)
     return missed
 
 
@@ -300,5 +326,6 @@ def read(img, commodities):
         if orange:              # a long name runs into the stock there, and the line isn't seen: its price still is
             n = max(n, sum(bool(re.search(r"\d ?/ ?[S5$]C", ln[4])) for ln in lines) - len(rows))
         missed.append(n)
-    return {"side": side, "rows": [{k: v for k, v in r.items() if k != "y"} for r in sorted(rows.values(), key=lambda r: r["y"])],
-            "missed": min(missed)}
+    whole = _whole(rows.values())
+    return {"side": side, "rows": [{k: v for k, v in r.items() if k not in ("y", "tall")} for r in sorted(whole, key=lambda r: r["y"])],
+            "missed": min(missed) + len(rows) - len(whole)}

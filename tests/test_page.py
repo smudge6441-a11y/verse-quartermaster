@@ -37,6 +37,12 @@ with sync_playwright() as p:
     if pg.locator("#hangar .card.sel").count() != 1 or pg.locator('[data-js="edit-ship"]').is_disabled():
         errors.append("a clicked card isn't picked")
     pg.click('section[data-tab="fleet"] .pages nav button[data-p="mods"]'); shot("1b-fleet-modules")
+    pg.click('section[data-tab="fleet"] .pages nav button[data-p="plan"]')
+    pg.click('[data-js="plan-add"]'); pg.wait_for_selector("#modal .combo input"); pg.wait_for_timeout(300)
+    pg.click("#modal .combo input"); pg.keyboard.type("carrack"); pg.keyboard.press("Enter")
+    pg.click('#modal button:text-is("OK")'); pg.wait_for_timeout(800); shot("1d-fleet-plan")
+    if pg.locator('section[data-tab="fleet"] [data-t="plan"] tr.pick').count() != 1:
+        errors.append("a planned ship isn't in the plan")
     pg.click('section[data-tab="fleet"] .pages nav button[data-p="ships"]')
     pg.dblclick('section[data-tab="fleet"] [data-t="ships"] tr.pick >> nth=0'); shot("1c-fleet-edit")
     pg.keyboard.press("Escape")

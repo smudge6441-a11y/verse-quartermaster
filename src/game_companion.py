@@ -501,7 +501,7 @@ class Companion:
                 self.patch = gamelog.patch_totals(self.session.version, self.cfg.get("patch_reset"))
             self.update_money()
         if self.session.cargo_events:
-            self.cargo_ledger.apply(gamelog.GAME_LOG.parent.name, self.session.cargo_events)
+            self.cargo_ledger.apply(gamelog.account(gamelog.GAME_LOG), self.session.cargo_events)
             self.session.cargo_events.clear()   # counted (apply skips repeats anyway)
         if self.ticks % 20 == 0:      # every ~10 s
             self.name_cargo()
@@ -587,7 +587,7 @@ class Companion:
             return
         self.live._ensure()
         m = self.live.tel.money
-        key = f"{gamelog.GAME_LOG.parent.name}/{s.start.isoformat()}"
+        key = f"{gamelog.account(gamelog.GAME_LOG)}/{s.start.isoformat()}"
         if key != self.money_key:
             prior = self.money_hist.get(key, {})
             self.money_key, self.money_now = key, None
@@ -646,7 +646,7 @@ class Companion:
 
     @staticmethod
     def _name_cargo(ledger, cp):
-        ch = ledger.load().get(gamelog.GAME_LOG.parent.name, {})
+        ch = ledger.load().get(gamelog.account(gamelog.GAME_LOG), {})
         unnamed = [(key.split("|", 1)[0], lot, "buy") for key, lot in ch.get("lots", {}).items() if not lot.get("name")]
         unnamed += [(t["guid"], t, t["side"]) for t in ch.get("trades", []) if not t.get("name")]
         if not unnamed:

@@ -24,6 +24,7 @@ import json
 import mimetypes
 import os
 import threading
+import time
 import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -35,7 +36,7 @@ WEB = os.path.join(HERE, "web")
 # Your own pictures in place of the app's (logo, hull, hangar): kept on this PC, never in the repo
 ART = os.path.expanduser("~/.local/share/sc-planner/art")
 ART_NAMES = ("logo", "hull", "hangar")
-VERSION = "1.1.3"
+VERSION = "1.2.0"
 APP_ID = "verse-quartermaster"
 
 
@@ -71,6 +72,7 @@ class App:
         self.companion.quit_app = self.quit.set     # close with the game: the app stops too
         self.companion.start()
         self._screen = None
+        self.screen_seen = None      # when the data screen last asked what to show (time.monotonic)
         self._screen_lock = threading.Lock()
 
     def screen(self):
@@ -171,10 +173,11 @@ def make_handler(app):
             if path == "/api/status":
                 return self.send(200, app.status())
             if path == "/api/hello":
-                return self.send(200, {"app": APP_ID})
+                return self.send(200, {"app": APP_ID, "screen_seen": app.screen_seen and round(time.monotonic() - app.screen_seen, 1)})
             if path == "/api/game":
                 return self.send(200, app.companion.status())
             if path == "/api/screen":
+                app.screen_seen = time.monotonic()
                 return self.send(200, app.screen().snapshot())
             if path == "/api/screen/holo":         # the ship's hologram picture, when it's ready
                 q = dict(x.split("=", 1) for x in self.path.partition("?")[2].split("&") if "=" in x)

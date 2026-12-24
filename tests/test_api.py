@@ -45,7 +45,7 @@ def walk(rs):
 
 
 init = get("/api/init")
-check(init["version"] == "1.1.3" and "game" in init, f"version and game patch for the bottom line: {init['version']!r} {init.get('game')!r}")
+check(init["version"] == "1.2.0" and "game" in init, f"version and game patch for the bottom line: {init['version']!r} {init.get('game')!r}")
 check("_game" in get("/api/status"), "status carries the game patch")
 C = {name: {k: v.get("value") for k, v in cs.items()} for name, cs in init["controls"].items()}
 
@@ -410,7 +410,7 @@ def post(path, body):
 
 
 scr = get("/api/screen")
-check(scr["pages"] == ["FLIGHT", "NAV", "MISSIONS", "COMBAT", "MINING", "SALVAGE"] and scr["draw"],
+check(scr["pages"] == ["FLIGHT", "NAV", "MISSIONS", "COMBAT", "MINING", "SALVAGE", "HAULING"] and scr["draw"],
       f"data screen draws {scr['page']}")
 start = scr["page"]
 check(post("/api/screen/page", {"page": "NEXT"})["page"] != start, "data screen: next page")

@@ -158,3 +158,7 @@ class WikeloView(View):
         if not fd:
             return "(loading the Item finder's data…)", DIM
         return "not known: mission reward, event or salvage", AMBER
+
+    def do_refresh(self, p):
+        self.job.start(True)
+        return {}

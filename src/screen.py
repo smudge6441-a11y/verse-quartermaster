@@ -12,7 +12,7 @@ The pages are drawn here as a list of shapes and text on a 1024x600 grid (["t", 
 web/screen.js), so the layout is worked out in one place. Colours are names ("mk" is the main Aegis
 colour, "red", "dim"...), which the page turns into the Aegis look.
 
-Page commands: write FLIGHT, NAV, MISSIONS, COMBAT, MINING, SALVAGE or NEXT into CMD_FILE (the
+Page commands: write FLIGHT, NAV, MISSIONS, COMBAT, MINING, SALVAGE, HAULING or NEXT into CMD_FILE (the
 Stream Deck does), or POST /api/screen/page.
 """
 import io
@@ -29,6 +29,7 @@ import fleet
 import flight
 import game_live
 import guns
+import hauls
 import holo
 import oreprices
 import sclog
@@ -37,7 +38,7 @@ import voiceattack
 
 W, H = 1024, 600
 TOP, TALL = 8, 550      # the pages: from here down to the bottom bar
-PAGES = ["FLIGHT", "NAV", "MISSIONS", "COMBAT", "MINING", "SALVAGE"]
+PAGES = ["FLIGHT", "NAV", "MISSIONS", "COMBAT", "MINING", "SALVAGE", "HAULING"]
 SCAN_PAGES = ("MINING", "SALVAGE")   # pages that keep the scan reader on and prices fresh
 GAME_DIR = os.path.expanduser("~/.local/share/sc-planner/game")
 GAME_STATS = os.path.join(GAME_DIR, "stats.json")
@@ -173,6 +174,8 @@ class Screen:
         self.cfg = cfg
         self.live = live
         self.state = sclog.GameState()
+        self.memory = hauls.Memory()
+        self.state.recall = lambda start: self.memory.recall(self.tail.channel(), start)
         self.tail = None
         self.replay = None
         if os.environ.get("VQ_SCREEN_REPLAY"):       # a telemetry recording, for testing without the game
@@ -248,6 +251,9 @@ class Screen:
         if self.ships is None and holo.Image is not None:
             self.ships = holo.shared()
         self.snap = flight.snap(self.tele().frame())
+        if self.snap and (c := self.snap["contract"]):
+            self.state.hauls.tracked(c["id"], c["title"], c["objective"])
+        self.memory.save(self.tail.channel(), self.state.session_start, self.state.last_ts or 0, self.state.hauls)
         self.see_jump()
         self.see_seat()
         self.damage.see(self.snap and self.snap["ship"], time.time())
@@ -515,7 +521,10 @@ class Screen:
             out += [(LIGHT_NAMES[k], AMBER) for k, st in sh["lights"].items() if st.startswith("MINOR")]
         elif self.snap:
             out = self.foot_warnings(self.snap)
-        return out
+        jobs = self.state.hauls.list()
+        ship = self.hold()[1] if jobs else ""
+        places = {d["to"]: 1 for h in jobs for d in h["drops"] if not d["done"] and not d["lost"]} | {at: 1 for h in jobs for d in h["drops"] if not d["lost"] for at in d["from"]}
+        return out + [(f"NO LOADING DOCK AT {at.upper()}", AMBER) for at in places if hauls.no_dock(ship, at)][:1]
 
     @staticmethod
     def foot_warnings(sn):
@@ -1145,6 +1154,92 @@ class Screen:
             self.cargo_panel(10, Y3, 506, 360 - top, run, note)
         self.panel(1014 - wide, Y3, wide, 360 - top, "MISSION LOG")
         self.feed(1032 - wide, Y3 + 42, wide - 34, 6 if c else 7, [e for e in s.events if e[1] in ("mission", "fail", "obj")])
+
+    # ---------- HAULING ----------
+    def hold(self):
+        """(the SCU the ship you're in, or were last in, can carry, its name); (0, "") if it isn't known."""
+        sh = self.snap and self.snap["ship"]
+        cls = (sh and sh["class"]) or self.state.ship_class
+        vehicles = (self.read_json(FLEET_SHIPS) or {}).get("data") or {}
+        v = vehicles.get(game_live.match_class(cls, vehicles)) if cls else None
+        return (int(v.get("scu") or 0), v["short"]) if v else (0, "")
+
+    def page_hauling(self):
+        s, Y = self.state, TOP
+        jobs = s.hauls.list()
+        room, ship = self.hold()
+        (on, on_more), (load, load_more) = hauls.aboard(jobs), hauls.to_load(jobs)
+        scus = lambda n, more: (f"{n:,}+" if n else "?") if more else f"{n:,}"      # noqa: E731
+        self.panel(10, Y, 1004, 112, "HAULING", accent=GREEN, right=f"{ship} · {room:,} SCU".upper() if room else None)
+        self.stat(28, Y + 42, "CONTRACTS", len(jobs), GREEN if jobs else TEXT)
+        self.stat(140, Y + 42, "TO LOAD", scus(load, load_more), AMBER if load or load_more else TEXT)
+        self.stat(262, Y + 42, "ABOARD", scus(on, on_more), MK if on or on_more else TEXT)
+        self.stat(384, Y + 42, "DELIVERED", s.hauls.done, GREEN if s.hauls.done else TEXT)
+        self.stat(500, Y + 42, "EARNED aUEC", f"{s.hauls.earned:,}", GREEN if s.hauls.earned else TEXT)
+        if room:        # what the contracts take up once everything's loaded
+            full = (on + load) / room
+            self.bar_row(700, Y + 50, 296, "HOLD WITH ALL LOADED", full, RED if full > 1 else GREEN,
+                         f"{on + load - room:,} SCU TOO MUCH" if full > 1 else f"{scus(on + load, on_more or load_more)} OF {room:,}")
+        Y2, tall = Y + 120, TALL - 120
+        todo = hauls.stops(jobs, self.where()[0])
+        self.panel(10, Y2, 590, tall, "STOPS IN ORDER", accent=GREEN, right=f"{len(todo)} TO GO" if todo else None)
+        gone = any(d["lost"] for h in jobs for d in h["drops"])
+        if not todo:
+            self.t(28, Y2 + 46, "Cargo lost with the ship" if gone else "No hauling contracts", "m", RED if gone else DIM)
+            self.t(28, Y2 + 74, "Abandon the contract, or take another" if gone else "Accept one and its stops show here", "s", FAINT)
+        rows, place = 6 if len(todo) <= 6 else 5, self.where()[0]
+        for i, st in enumerate(todo[:rows]):        # the one to do now is big and bright, the later ones are dim
+            y, high = (Y2 + 38, 84) if i == 0 else (Y2 + 69 + i * 59, 54)
+            col = DIM if i else MK if st["here"] else AMBER
+            self.rect(24, y, 586, y + high, PANEL2)
+            self.rect(24, y, 28, y + high, col)
+            chips = [("NO LOADING DOCK", RED, True)] if hauls.no_dock(ship, st["place"]) else []
+            if st["contracts"] > 1:
+                chips.append((f"{st['contracts']} CONTRACTS", DIM if i else AMBER, False))
+            room_left = 500 - sum(self.chip_w(c[0]) + 8 for c in chips)
+            name = st["place"] or "See the contract"
+            if i == 0:
+                self.t(40, y + 24, "1", "l", col)
+                self.t(64, y + 7, hauls.now(todo, place), "xsb", col, width=room_left)
+                self.t(64, y + 22, name, "l", TEXT, width=510)
+            else:
+                self.t(40, y + 5, str(i + 1), "mb", col)
+                self.t(64, y + 5, name, "mb", DIM, width=room_left)
+            if chips:
+                self.chips(576, y + 6, chips, anchor="ne")
+            runs = []
+            for what, word, wc in (("drop", "DROP", GREEN), ("load", "LOAD", AMBER)):
+                if st[what]:
+                    runs += [("  ·  " if runs else "", "s", FAINT), (word + " ", "xsb", DIM if i else wc),
+                             (hauls.words(st[what]), "s", DIM if i else TEXT)]
+            self.t(64, y + (31 if i else 58), runs, "s", TEXT, width=510)
+        if len(todo) > rows:
+            self.t(40, Y2 + 73 + rows * 59, f"and {len(todo) - rows} more", "s", DIM)
+        self.panel(608, Y2, 406, tall, "CONTRACTS", accent=GREEN, right=f"{len(jobs)} ACTIVE" if jobs else None)
+        rows = 7 if len(jobs) <= 7 else 6
+        for i, h in enumerate(jobs[:rows]):
+            y, ds = Y2 + 40 + i * 54, h["drops"]
+            y, ds = Y2 + 40 + i * 54, h["drops"]
+            loaded, got, scu = sum(d["loaded"] for d in ds), sum(d["got"] for d in ds), sum(d["scu"] or 0 for d in ds)
+            n, (picked, picks) = scus(scu, any(d["scu"] is None for d in ds)), h["picked"]
+            done = sum(d["done"] for d in ds)
+            state, col = (("CARGO LOST", RED) if any(d["lost"] for d in ds) else (f"{got:,}/{n}", GREEN) if got else (f"{done}/{len(ds)} DROPPED", GREEN) if done else ("PART DROPPED", GREEN) if any(d["started"] for d in ds) else ("ABOARD", MK) if loaded == len(ds)
+                          else (f"{picked}/{picks} LOADED", AMBER) if picked else ("PART LOADED", AMBER) if any(d["begun"] for d in ds) else ("TO LOAD", AMBER))
+            items, tos = list(dict.fromkeys(d["item"] for d in ds)), list(dict.fromkeys(d["to"] or "?" for d in ds))
+            self.t(626, y, f"{n + ' SCU ' if scu else ''}{items[0] if len(items) == 1 else f'{len(items)} kinds'}", "mb", TEXT, width=370 - self.chip_w(state))
+            self.chips(1000, y + 1, [(state, col, bool(done or got or col == RED))], anchor="ne")
+            self.t(626, y + 24, f"{' / '.join(x or '?' for x in h['from'])} > {tos[0] if len(tos) == 1 else f'{len(tos)} places'}", "s", DIM, width=374)
+        if len(jobs) > rows:
+            self.t(626, Y2 + 44 + rows * 54, f"and {len(jobs) - rows} more", "s", DIM)
+        elif gone:
+            self.t(626, Y + TALL - 30, "Lost with the ship: abandon that contract", "s", RED, width=374)
+        elif any(hauls.no_dock(ship, st["place"]) for st in todo):
+            self.t(626, Y + TALL - 30, f"The {ship} can't load or unload at every stop", "s", RED, width=374)
+        elif any(st["here"] and st["contracts"] > 1 for st in todo):
+            # Cargo Services has finished one contract and left the other (5.0 HOTFIX, Hull C, 2026-12-23)
+            self.t(626, Y + TALL - 30, "Check every contract here is done before you leave", "s", AMBER, width=374)
+        elif load_more or on_more:
+            self.t(626, Y + TALL - 30, "?: track the contract to see its SCU", "s", FAINT, width=374)
 
     # ---------- COMBAT ----------
     def page_combat(self):

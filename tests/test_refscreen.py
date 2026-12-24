@@ -161,6 +161,9 @@ check(rs.upsert(gates, dict(gold, refinery="2", where="Pyro Gateway", left=60), 
 blank = [{"id": "g", "refinery": "", "where": "Levski", "done": False, "ready": 0, "items": gold["items"]}]
 check(rs.upsert(blank, dict(gold, refinery="", where="", left=60), 1.0, "h")[1] == "added", "a station not read matches no other")
 
+check([rs._seconds(t) for t in ("lh 59m", "Ih 5m", "1h Om", "ld 3h", "l2h 1Om", "Im", "m", "", "SMALL HM")]
+      == [H + 59 * 60, H + 5 * 60, H, 27 * H, 12 * H + 600, None, None, None, None], "times with l for 1 and O for 0")
+
 # Two numbers read of a row's three, the second over half the first: TO DO and DONE, or YIELD and TO DO
 for nums, want in ((("6000", "4000"), (60.0, True)), (("10560", "10556"), (105.6, None)), (("9000", "1000"), (100.0, None))):
     o, = rs._processing([(100, 100, 300, 20, "Gold"), (320, 100, 380, 20, nums[0]), (400, 100, 460, 20, nums[1])], REFS, MATS)
@@ -168,6 +171,14 @@ for nums, want in ((("6000", "4000"), (60.0, True)), (("10560", "10556"), (105.6
     check((it["scu"], it.get("partial")) == want, f"{nums} read of a row: {it}")
 _, col = rs._setup([(700, 10, 1000, 20, "SETUP"), (200, 10, 500, 20, "PROCESSING")], MATS)
 check(col == (500, 1030), f"SETUP beside one order: its column {col}")
+
+# Read screenshots again: what's listed stays, collected or with its amount put right by hand
+listed = [{"id": "k", "refinery": "250", "where": "ARC-L4", "done": True, "ready": 4600.0,
+           "items": [{"mat": "27", "name": "Gold", "scu": 48.0}]}]
+check(rs.known(listed, dict(gold, left=3600), 1000.0) is listed[0], "a collected job is known again")
+check(rs.known(listed, dict(gold, left=9000), 1000.0) is None, "one ready at another time isn't")
+check(rs.known(listed, dict(gold, refinery="1", left=3600), 1000.0) is None, "nor one at another refinery")
+check(rs._number("1056010258") is None and rs._number("10560") == 10560, "two columns read as one number: no number")
 
 # The reading itself: a picture drawn from one screenshot's text, read back by Tesseract (skipped without it)
 if rs.scan_reader.why_not() is None or rs.scan_reader.tesseract():

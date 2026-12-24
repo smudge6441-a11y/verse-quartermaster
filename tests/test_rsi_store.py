@@ -1,8 +1,10 @@
 """fleet.store_sale on SKUs as RSI's upgrade tool listed them (13 Nov 2026):  python tests/test_rsi_store.py"""
+import json
 import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
+import fleet  # noqa: E402
 from fleet import store_sale, with_sale  # noqa: E402
 
 
@@ -47,6 +49,25 @@ for name, cond in (("Merchantman: CCU into it, not sold on its own", got["mercha
                    ("Cutlass Black: on sale, warbond too", got["black cutlass"]["on_sale"] and got["black cutlass"]["on_sale_warbond"]),
                    ("ATLS: on sale with no upgrade SKU", got["atls"]["on_sale"] and not got["atls"]["upgrade_to"]),
                    ("PTV: added from the list at its price", got.get("ptv", {}).get("on_sale") and got["ptv"]["price"] == 15.0)):
+    fails += not cond
+    print(("ok   " if cond else "FAIL ") + name)
+# what's an upgrade now is what RSI offers the cheapest ship, not what the SKUs say
+listed = [dict(ship(20), id=1, name="Aurora"), dict(ship(500, ("Standard Edition", 500, True)), id=41, name="Hull C"),
+          dict(ship(400, ("Standard Edition", 400, True)), id=9, name="Galaxy")]
+asked = []
+
+
+def tool(body):
+    q = json.loads(body)
+    asked.append(q.get("variables"))
+    return {"to": {"ships": [{"id": 9}]}} if "variables" in q else {"ships": listed}
+
+
+fleet._rsi_upgrade_tool, fleet._rsi_for_sale = tool, lambda: {"Galaxy": 400.0}
+got = fleet._rsi_store()
+for name, cond in (("asked for the cheapest ship", asked[-1] == {"id": 1}),
+                   ("Galaxy: an upgrade to it", got["galaxy"]["upgrade_to"] and got["galaxy"]["on_sale"]),
+                   ("Hull C: no upgrade, whatever its SKU says", not got["c hull"]["upgrade_to"] and not got["c hull"]["on_sale"])):
     fails += not cond
     print(("ok   " if cond else "FAIL ") + name)
 sys.exit(1 if fails else 0)

@@ -65,6 +65,18 @@ def launcher_patch(build):
     except OSError:
         return None
     return _launcher_patches[1].get(build)
+
+
+# HOTFIX runs on LIVE's servers with the same account, so what you do there counts as LIVE. The others are test servers
+LIVE_CHANNELS = ("LIVE", "HOTFIX")
+
+
+def account(log):
+    """Whose money, cargo and sessions this Game.log has: "LIVE" for LIVE and HOTFIX, else its folder (PTU...)."""
+    folder = Path(log).parent.name
+    return "LIVE" if folder in LIVE_CHANNELS else folder
+
+
 _installed = (None, None)       # ((Game.log path, file id), (patch, channel))
 
 
@@ -400,6 +412,7 @@ CARGO_SELL = re.compile(r"SendCommoditySellRequest> .*?shopName\[([^\]]*)\].*?am
 # Sold straight from the ship (CargoGrid) or a hangar (Location), the quantity is everything you have there, and only
 # the box list says what you picked. For ResourceContainer sales it's the other way round: the list can miss boxes
 SELL_PICKED = re.compile(r"transactionMode\[(?:CargoGrid|Location)\]")
+SHOP_ID = re.compile(r"\bshopId\[(\d+)\]")
 SELL_BOXES = re.compile(r"boxSize\[([\d.]+)\] \| unitAmount\[([\d.]+)\]")
 
 
@@ -594,7 +607,10 @@ class Session:
         # cargo bought and sold this session, for the cargo record (CargoLedger): (log time, "buy", guid,
         # SCU, cost, price per SCU, shop, where) or (log time, "sell", guid, SCU, where, amount, shop),
         # or (log time, "unsold") when the game then turns that sale down
+        # A trade made before the log had said which station this is only has the system for its place. Once the
+        # name is known and the same shop shows up again: (log time, "place", [those trades' log times], where)
         self.cargo_events = []
+        self.unplaced = {}      # shop id: log times of its trades with only the system for a place
         self.shard = None   # ("EU West", "050", "pub_euw1b_..._050")
         self.kills = 0          # ships you destroyed this session (not your own, not self-destructs)
         self.killed = set()     # their vehicle ids: a ship can be logged at each damage level
@@ -706,11 +722,13 @@ class Session:
                     and (self.system in (None, system))):
                 self.location = self.route = None
             self.system = system
+            self.unplaced.clear()       # another server: its shops have other ids
         elif "OnClientSpawned" in line:
             if self.in_pu:
                 self.pending_spawn = t
                 self.spawn_wait = 10 if self.in_prison() else 2
         elif (m := CARGO_BUY.search(line)):
+            self._unplaced(line)
             self.cargo_events.append((TS.match(line)[1], "buy", m[4], float(m[5]) / 100, float(m[2]),
                                       float(m[3]) * 100, m[1], self.location or self.system or ""))
         elif (m := SELL.search(line)):
@@ -718,6 +736,7 @@ class Session:
             self.earned += self.last_sale
             self.cargo_sold = bool(c := CARGO_SELL.search(line))
             if c:
+                self._unplaced(line)
                 self.cargo_events.append((TS.match(line)[1], "sell", c[3], sold_scu(line, float(c[4])),
                                           self.location or self.system or "", float(c[2]), c[1]))
         elif (m := SHARD.search(line)):
@@ -737,6 +756,18 @@ class Session:
                 self.cargo_sold = False
         elif "CCIGBroker::FastShutdown" in line:
             self.ended = t
+        if self.unplaced and self._at_station() and (m := SHOP_ID.search(line)) and m[1] in self.unplaced:
+            self.cargo_events.append((TS.match(line)[1], "place", self.unplaced.pop(m[1]), self.location))
+
+    def _at_station(self):
+        """True if the log has said which place we're at, not just the planet or a guess."""
+        return bool(self.location) and not self.location.endswith(GUESS) and self.location not in (
+            *STANTON_BODIES.values(), *PYRO_NAMES.values())
+
+    def _unplaced(self, line):
+        """Remember a cargo trade the log hasn't given a place for."""
+        if not self.location and (m := SHOP_ID.search(line)):
+            self.unplaced.setdefault(m[1], []).append(TS.match(line)[1])
 
     def _notification(self, text, t):
         if text.startswith("Incapacitated:"):
@@ -973,6 +1004,11 @@ def load_changes():
         return []
 
 
+def last_balance():
+    """Your aUEC when it last changed, or None if no change has been seen."""
+    return next((c[2] for c in reversed(load_changes())), None)
+
+
 _changes_lock = threading.Lock()
 
 
@@ -1051,8 +1087,8 @@ cargo_lock = threading.RLock()     # held from reading cargo.json to writing it:
 
 
 class CargoLedger:
-    """The cargo you hold, kept in cargo.json across game sessions, apart for each channel (LIVE,
-    PTU...): {"LIVE": {"applied": log time of the last event counted, "lots": {"guid|where": {"scu",
+    """The cargo you hold, kept in cargo.json across game sessions, apart for each account (LIVE,
+    which HOTFIX shares, PTU...: see account()): {"LIVE": {"applied": log time of the last event counted, "lots": {"guid|where": {"scu",
     "cost", "unit", "shop", "where", "bought", "name", "commodity_id"}}}}. A lot is one commodity
     bought at one place, so Waste at Port Tressler and Waste at Everus Harbor stay apart. Purchases
     add to their lot. A sale comes out of that commodity's lot where you sell it, else (you moved
@@ -1117,6 +1153,27 @@ class CargoLedger:
             if t["logged"] - 1 < real < t["logged"] * self.PART_FILLED:
                 t["scu"], t["unit"] = round(real, 2), best
 
+    @staticmethod
+    def _place(ch, times, where):
+        """Give the trades made at these times their place, now it's known; True if any lacked it."""
+        found = [t for t in ch.get("trades", []) if t["time"] in times and t["where"] in ("", *SYSTEMS)]
+        lots = ch["lots"]
+        for t in found:
+            old, new = f"{t['guid']}|{t['where']}", f"{t['guid']}|{where}"
+            t["where"] = where
+            if t["side"] == "buy" and old in lots and lots[old].get("bought") in times:
+                lot = lots.pop(old)
+                if (there := lots.get(new)):
+                    lot["scu"] += there["scu"]
+                    lot["cost"] += there["cost"]
+                    lot["unit"] = lot["cost"] / lot["scu"] if lot["scu"] else lot["unit"]
+                    lot["bought"] = min(lot["bought"], there.get("bought", lot["bought"]))
+                lots[new] = dict(lot, where=where)
+        for q in ch.get("quotes", []):
+            if q[0] in times:
+                q[2][2] = where
+        return bool(found)
+
     def apply(self, channel, events):
         """Count the events newer than the last one counted; True if anything changed."""
         with cargo_lock:
@@ -1126,6 +1183,9 @@ class CargoLedger:
         ch = self.load().setdefault(channel, {"applied": "", "lots": {}})
         changed = False
         for ev in events:
+            if ev[1] == "place":        # not a trade, and safe to do again
+                changed = self._place(ch, ev[2], ev[3]) or changed
+                continue
             if ev[0] <= ch["applied"]:
                 continue
             ch["applied"], changed = ev[0], True
@@ -1233,13 +1293,16 @@ def patch_totals(version, since=None):
         cache = json.loads(CACHE.read_text())
     except (OSError, ValueError):
         cache = {}
-    # this channel's entries are rebuilt below; other channels' (LIVE/PTU...) are kept
-    folder = LOG_BACKUPS.parent.name
-    fresh = {k: v for k, v in cache.items() if not k.startswith(f"{folder}/")}
+    # LIVE and HOTFIX count together. These folders' entries are rebuilt below; other channels' (PTU...) are kept
+    here = LOG_BACKUPS.parent
+    folders = [here.parent / c for c in LIVE_CHANNELS] if here.name in LIVE_CHANNELS else [here]
+    names = tuple(f"{d.name}/" for d in folders)
+    fresh = {k: v for k, v in cache.items() if not k.startswith(names)}
+    backups = [p for d in folders for p in (d / "logbackups").glob("Game Build(*.log")]
     # oldest first, so a Klescher stay can be followed across logouts
-    for path in sorted(LOG_BACKUPS.glob("Game Build(*.log"), key=lambda p: p.stat().st_mtime):
+    for path in sorted(backups, key=lambda p: p.stat().st_mtime):
         st = path.stat()
-        key = f"{folder}/{path.name}|{st.st_size}|{int(st.st_mtime)}"
+        key = f"{path.parent.parent.name}/{path.name}|{st.st_size}|{int(st.st_mtime)}"
         if cache.get(key, {}).get("v") != 7:  # bump when Session counting changes
             s = parse_file(path)
             cache[key] = {"v": 7, "version": s.version, "seconds": s.duration(), "downs": s.downs,

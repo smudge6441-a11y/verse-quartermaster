@@ -99,7 +99,7 @@ footer::before {
 .t.ne { transform: translateX(-100%); text-align: right; }
 .t.n { transform: translateX(-50%); text-align: center; }
 .t.center { transform: translate(-50%, -50%); text-align: center; }
-.chips { position: absolute; display: flex; gap: 6px; }
+.chips { position: absolute; display: flex; gap: 6px; white-space: nowrap; }
 .chips.ne { transform: translateX(-100%); }
 .chips span {
   height: 20px; padding: 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .05em; line-height: 18px;

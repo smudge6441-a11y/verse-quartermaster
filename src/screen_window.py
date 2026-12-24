@@ -14,10 +14,13 @@ import subprocess
 import tempfile
 import threading
 import time
+import urllib.request
 
 TITLE = "Quartermaster Data Screen"     # web/screen.html's <title>: what the KWin script looks for
 CLASS = "vq-screen"
 SIZE = (1024, 600)
+STARTING = 45       # seconds a browser gets to show its page (a Flatpak one can be slow the first time)
+QUIET = 90          # seconds without a word from the page before the window counts as gone
 
 KWIN_JS = """
 // put the data screen full screen on the small monitor
@@ -83,13 +86,63 @@ def is_open():
     return bool(processes())
 
 
+def age(pid):
+    """Seconds since a process started; 0 if it can't be told."""
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            start = int(f.read().rpartition(")")[2].split()[19]) / os.sysconf("SC_CLK_TCK")
+        with open("/proc/uptime") as f:
+            return max(0.0, float(f.read().split()[0]) - start)
+    except (OSError, ValueError, IndexError):
+        return 0.0
+
+
+def showing(url, pids, wait=6):
+    """Whether the browser processes are a working window: its page asks the app what to show all the time. After a
+    crash or a restart of the desktop some can be left with no window, and they'd stop a new one from opening.
+    One that has just started is given time to load. A covered window may ask only once a minute."""
+    if max(map(age, pids), default=0) < STARTING:
+        return True
+    until = time.monotonic() + wait
+    while True:
+        try:
+            with urllib.request.urlopen(url + "api/hello", timeout=3) as r:
+                hello = json.load(r)
+        except (OSError, ValueError):
+            return True          # can't tell: leave it alone
+        if "screen_seen" not in hello:
+            return True          # an older version of the app is running
+        if hello["screen_seen"] is not None:
+            return hello["screen_seen"] < QUIET
+        if time.monotonic() > until:
+            return False
+        time.sleep(0.5)          # the app has only just started: the window finds it again within seconds
+
+
+def stop(pids):
+    """Stop the screen's own browser processes: ask, then insist, so its profile is free for the next one."""
+    for sig, wait in ((signal.SIGTERM, 3), (signal.SIGKILL, 2)):
+        for pid in pids:
+            with contextlib.suppress(OSError):
+                os.kill(pid, sig)
+        until = time.monotonic() + wait
+        while (pids := processes()) and time.monotonic() < until:
+            time.sleep(0.1)
+        if not pids:
+            return
+
+
 def open_screen(url, wait=False):
     """Open the screen window for the app at url ("http://127.0.0.1:47841/"), unless it's open already.
     Returns what happened, for the log. wait: place the window before returning (a command that exits
     straight after), else in the background."""
     from quartermaster import browser
-    if is_open():
-        return "data screen: already open"
+    left = ""
+    if pids := processes():
+        if showing(url, pids):
+            return "data screen: already open"
+        stop(pids)
+        left = " (closed what was left of the last one)"
     exe = browser()
     if not exe:
         return "data screen: no Chromium-based browser (Edge, Chrome, Chromium or Brave) to open it in"
@@ -105,7 +158,7 @@ def open_screen(url, wait=False):
         _place_later()
     else:
         threading.Thread(target=_place_later, daemon=True).start()
-    return "data screen: opened"
+    return "data screen: opened" + left
 
 
 def _place_later():

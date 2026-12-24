@@ -105,7 +105,7 @@ check(told[0] is True and told[1] is False and not v.job.stale, "the first load 
 # UEX down: the saved data stays, no error over it
 age_all()
 urllib.request.urlopen = lambda *a, **k: (_ for _ in ()).throw(OSError("down"))
-j = Job("t", lambda f, p: itemfinder._cached("fleet_ships.json", 1, fleet._vehicles, f, p))
+j = Job("t", lambda f, p: itemfinder._cached(fleet.VEHICLES, 1, fleet._vehicles, f, p))
 j.start()
 check(wait(lambda: not j.busy) and j.data and not j.err, "UEX down: saved data kept")
 j = Job("t", lambda f, p: itemfinder._cached("none.json", 1, fleet._vehicles, f, p))

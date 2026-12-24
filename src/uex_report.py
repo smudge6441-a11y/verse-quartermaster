@@ -222,7 +222,7 @@ def price_of(trade):
 
 
 def worth_sending(trades, now=None):
-    """The trades whose price can be trusted: on LIVE, recent, named, not worked out from part-filled boxes. A
+    """The trades whose price can be trusted: on LIVE (HOTFIX counts as it), recent, named, not worked out from part-filled boxes. A
     commodity traded several times at one place in 10 minutes counts once, by its biggest: of the sales near
     the best price, as one the terminal only took part of works out too low."""
     now, out = now or time.time(), []

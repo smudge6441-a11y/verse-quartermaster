@@ -14,7 +14,7 @@ This reads them:
 It only looks while the game is the window in front, and only at the middle 16:9 above the
 dashboard. Nothing is saved but the last capture with a reading (last-scan.png), for checking a
 misread, unless debug_dir is set: then every few seconds it keeps the capture, the boxes it found and
-what Tesseract read (the last 60), for tuning the reader. Needs Pillow and the tesseract command (brew install tesseract)."""
+what Tesseract read (the last 60), for tuning the reader. Needs Pillow and the tesseract command (see parts.py)."""
 
 import collections
 import contextlib
@@ -28,6 +28,8 @@ import subprocess
 import sys
 import threading
 import time
+
+import parts
 
 TESSERACT = ["tesseract", "/home/linuxbrew/.linuxbrew/bin/tesseract", "/usr/bin/tesseract"]
 
@@ -51,9 +53,9 @@ def why_not():
     try:
         from PIL import Image  # noqa: F401
     except ImportError:
-        return "needs Pillow (python3-pillow)"
+        return "needs Pillow: run the app with --setup"
     if not tesseract():
-        return "needs Tesseract (brew install tesseract)"
+        return "needs Tesseract: run the app with --setup"
     if not os.environ.get("DISPLAY"):
         return "no X display to read the game from"
     if not (ctypes.util.find_library("X11") or os.path.exists("/usr/lib64/libX11.so.6")):
@@ -241,7 +243,7 @@ def ocr_lines(exe, pictures, gap=36):
     page.save(buf, "PNG")
     r = subprocess.run([exe, "stdin", "stdout", "--psm", "11", "--dpi", "300", "-c",
                         "tessedit_char_whitelist=0123456789,", "tsv"],
-                       input=buf.getvalue(), capture_output=True, timeout=20)
+                       input=buf.getvalue(), capture_output=True, timeout=20, env=parts.tess_env())
     words = [[] for _ in pictures]
     for row in r.stdout.decode("utf-8", "replace").splitlines()[1:]:
         f = row.split("\t")

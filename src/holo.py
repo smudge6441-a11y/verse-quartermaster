@@ -6,7 +6,7 @@ once a week, and each ship's hologram model (a small glTF file) once, all cached
 ~/.cache/sc-datascreen. The models are CIG's ships, shared by FleetYards for fan use: they're kept
 on this PC only, never in the repo.
 
-The models are Draco-compressed, so decoding them needs DracoPy (`pip install DracoPy`). Without it,
+The models are Draco-compressed, so decoding them needs DracoPy (parts.py fetches it). Without it,
 the ship's top-view picture is used instead (needs only Pillow); without Pillow, the screen falls back
 to its plain drawing. Everything happens on a worker thread; the screen just asks `frames()` each tick.
 """
@@ -20,10 +20,9 @@ try:
     import numpy as np
 except ImportError:          # no numpy: only pictures made before (the cache), no new ones
     np = None
-try:
-    import DracoPy
-except ImportError:
-    DracoPy = None
+import parts
+
+DracoPy = parts.draco()
 
 API = "https://api.fleetyards.net/v1/models?perPage=240&page={}"
 CACHE = os.path.expanduser("~/.cache/sc-datascreen")   # kept from the old app: its models and pictures are reused

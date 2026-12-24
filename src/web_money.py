@@ -41,6 +41,10 @@ def _haul_row(r):
             "pay": r.get("pay", ""), "min": r.get("min", "")}
 
 
+SHOTS_AGAIN_S = 3 * 86400       # Read screenshots again: how far back,
+SHOTS_AGAIN = 15                # and how many at most (each takes a few seconds)
+
+
 class MoneyView(View):
     name = "money"
 
@@ -55,7 +59,9 @@ class MoneyView(View):
         self.mine_uex = Job("mining", mining.load_uex)
         self.grids = Job("cargo", cargo.load)       # ships' cargo grids, for Ship cargo layout
         self.mine_strata = Job("strata", self.load_strata)
-        self.jobs = [self.job, self.mine_uex, self.mine_strata, self.grids]
+        self.again = Job("shots", self.read_again)      # Read screenshots again, on Refinery jobs
+        self.again.data = {}                            # nothing to load at the start
+        self.jobs = [self.job, self.mine_uex, self.mine_strata, self.grids, self.again]
         self.best = {"salvage": 0, "hauling": 0, "orders": None, "mining": None}
         self.o_rows, self.o_ver, self.o_shown = [], None, []
         self.n_shown, self.n_pick = [], ""
@@ -127,6 +133,42 @@ class MoneyView(View):
         if new:
             notify.notify("Verse Quartermaster: refinery jobs", "\n".join(new))
 
+    def read_again(self, force, progress):
+        """The last days' screenshots once more, for jobs that weren't read the first time. Only adds jobs that
+        aren't listed, collected ones included: a job that is stays as it is, with what you changed."""
+        u = self.mine_uex.data
+        if not u:
+            raise ValueError("the refineries' names aren't here yet: press Refresh first")
+        refs = u.get("refineries") or {}
+        mats = [(m["id"], m["name"]) for m in u.get("minerals") or [] if m["refined"] and m["name"]]
+        shots = refscreen.new_images(refscreen.folders(), time.time() - SHOTS_AGAIN_S)[-SHOTS_AGAIN:]
+        added, orders_seen = [], 0
+        for i, (t, path) in enumerate(shots, 1):
+            progress(f"Reading screenshot {i} of {len(shots)}…")
+            try:
+                orders = refscreen.read(path, refs, mats)
+            except Exception:
+                continue            # not a picture, or a broken one
+            with self.lock:
+                for order in orders:
+                    orders_seen += 1
+                    if order["left"] is None or order.get("setup") or refscreen.known(self.ref_jobs(), order, t):
+                        continue    # no time, or not confirmed: an old one of those isn't worth a guess
+                    job, what = refscreen.upsert(self.ref_jobs(), order, t, uuid.uuid4().hex[:10])
+                    if what == "added":
+                        if order["refinery"] in refs:
+                            job["system"] = refs[order["refinery"]].get("system", "")
+                        added.append(f"{job['where'] or 'station not read'}: {rf.label(job)}")
+                self.save()
+        with self.lock:
+            n = len(shots)
+            self.shot_note = ("No screenshots from the last three days" if not n else
+                              f"Read {n} screenshot{'s' * (n != 1)} again: " + (
+                                  "added " + "; ".join(added) if added else
+                                  "every job on them is already listed" if orders_seen else "no refinery work orders on them"))
+            self.shots_ver += 1
+        return {}
+
     def load_strata(self, force, progress):
         # Never fails the tab: without a key, or with one Strata turns down, mining shows UEX's data alone
         try:
@@ -146,6 +188,9 @@ class MoneyView(View):
     def status(self):
         self.follow_game()
         s = super().status()
+        if self.market.busy and not s["busy"]:
+            s.update(busy=True, msg="Downloading UEX marketplace posts…")
+        s["err"] = s["err"] or self.market.err
         s["ver"] += self.finder.job.ver + self.mats.ver + self.market.ver + self.shots_ver
         return s
 
@@ -1130,12 +1175,32 @@ class MoneyView(View):
         return {"html": {"summary": "  ·  ".join(bits)}}
 
     def do_refresh(self, p):
+        """Refresh all: everything the five pages show."""
+        self.do_refresh_salvage(p)
+        self.do_refresh_cargo(p)
+        self.do_refresh_mining(p)
+        if self.finder.d:
+            self.market.start(True)
+        return {}
+
+    def do_refresh_salvage(self, p):
         self.job.start(True)
+        self.mine_uex.start(True)       # the refineries' yields, for the lower table
+        return {}
+
+    def do_refresh_cargo(self, p):
+        self.job.start(True)            # the ships
+        self.grids.start(True)          # and their cargo grids
+        return {}
+
+    def do_refresh_mining(self, p):
         self.mine_uex.start(True)
         if self.cfg.get("strata_key"):
             self.mine_strata.start(True)
-        if self.finder.d:
-            self.market.start(True)
+        return {}
+
+    def do_read_again(self, p):
+        self.again.start(True)
         return {}
 
     def do_posts(self, p):

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<!-- a yellow stores plate with hazard tape along the bottom, and a swept-wing fighter, nose up -->
+<path d="M8 8H248V248H8Z" fill="#ffd21f"/>
+<path d="M8 214H248V248H8Z" fill="#171300"/>
+<path d="M8 248 28 214H52L32 248ZM56 248 76 214H100L80 248ZM104 248 124 214H148L128 248ZM152 248 172 214H196L176 248ZM200 248 220 214H244L224 248Z" fill="#ffd21f"/>
+<path d="M128 22 139 80 200 144 200 160 146 144 142 166 162 184 162 196 128 187 94 196 94 184 114 166 110 144 56 160 56 144 117 80Z" fill="#171300"/>
+<path d="M128 52 133 82 128 97 123 82Z" fill="#ffd21f"/>
+</svg>

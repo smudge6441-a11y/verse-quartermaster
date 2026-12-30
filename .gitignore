@@ -1,0 +1,9 @@
+# Never commit a code-signing private key (or any key)
+*.key
+*.pem
+*.pfx
+*.p12
+# Build output
+__pycache__/
+*.pyc
+dist/

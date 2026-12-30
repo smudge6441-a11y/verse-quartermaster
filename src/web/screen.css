@@ -1,0 +1,111 @@
+/* The cockpit data screen (screen.html): the "Stores" look on a 1024x600 screen. Near-black, flat square panels,
+   and one safety-yellow panel a page with a strip of hazard tape. Always dark, as it sits beside the game.
+   Text is B612, made for cockpit screens (fonts/, SIL Open Font License). */
+@font-face { font-family: "VQ B612"; src: url(fonts/B612-Regular.ttf); font-weight: 400; }
+@font-face { font-family: "VQ B612"; src: url(fonts/B612-Bold.ttf); font-weight: 700; }
+:root {
+  --font: "VQ B612", B612, "DejaVu Sans", sans-serif;
+  --bar: #0b0b0b;
+  --c-bg: #121212;
+  --c-panel: #262624;
+  --c-panel2: #33332f;
+  --c-line: #45443e;
+  --c-track: #0b0b0b;
+  --c-text: #fbfaf2;
+  --c-dim: #b9b7a8;
+  --c-faint: #7d7b6f;
+  --c-hull: #55534a;
+  --c-green: #8fe08a;
+  --c-amber: #ff9430;
+  --c-red: #ff5147;
+  --c-purple: #e9dcff;
+  --c-mk: #ffd21f;
+  /* on a yellow, orange, red or white panel */
+  --c-on: #171300;
+  --c-on2: #171300cc;
+  --c-ontrack: #17130038;
+  --c-reddark: #a3170f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; touch-action: none; }
+body.mouse { cursor: default; }
+#stage {
+  position: absolute; left: 0; top: 0; width: 1024px; height: 600px; transform-origin: 0 0; overflow: hidden;
+  background: var(--c-bg); color: var(--c-text); font-family: var(--font); user-select: none;
+}
+/* you've just been hit: the page goes red */
+#stage.hit { --c-bg: #5c0f0c; --bar: #3a0705; --c-panel: #3f1d1a; --c-panel2: #54302c; --c-line: #6b3a35; --c-dim: #d8bdb4; --c-faint: #a5807a; }
+
+/* bottom bar, the only one: pages are changed from the Stream Deck, so there are no tabs */
+footer {
+  position: absolute; left: 0; top: 564px; width: 1024px; height: 36px; background: var(--bar); display: flex; align-items: center;
+  gap: 16px; padding: 0 14px; font-size: 15px; white-space: nowrap;
+}
+#foot-left { font-size: 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#foot-place { flex: 1 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--c-dim); }
+#foot-right { display: flex; gap: 16px; font-weight: 700; }
+#foot-right i { font-style: normal; font-weight: 400; color: var(--c-dim); margin-right: 6px; }
+#afk { color: var(--c-on); background: var(--c-amber); padding: 3px 10px; font-weight: 700; }
+#lights { display: flex; gap: 12px; font-size: 14px; }
+#clock { font-size: 21px; line-height: 1; }
+/* the page's name, for a moment when it's opened */
+#name {
+  position: absolute; left: 50%; top: 240px; transform: translateX(-50%); z-index: 4; pointer-events: none; padding: 18px 60px 16px;
+  font: 700 46px/1.1 var(--font); color: var(--c-on); background: var(--c-mk);
+}
+
+/* the page: panels, then shapes (svg), then text */
+#draw { position: absolute; inset: 0; pointer-events: none; }
+#draw svg { position: absolute; left: 0; top: 0; }
+/* a button just tapped (CONTROLS) */
+#tap { position: absolute; z-index: 3; opacity: 0; pointer-events: none; background: var(--c-text); }
+.panel { position: absolute; background: var(--c-panel); box-shadow: inset 0 3px 0 var(--c-line); }
+.panel.hero { background: var(--c-mk); }
+.panel.warn { background: var(--c-amber); }
+.panel.bad { background: var(--c-red); }
+.panel.next { background: var(--c-text); }
+.panel.hero, .panel.warn, .panel.bad, .panel.next { box-shadow: none; }
+.panel:is(.hero, .warn, .bad, .next)::after {      /* hazard tape */
+  content: ""; position: absolute; right: 0; top: 0; width: 96px; height: 6px;
+  background: repeating-linear-gradient(-60deg, var(--c-on) 0 9px, transparent 9px 18px);
+}
+.panel .ph { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 14px 0; white-space: nowrap; }
+.panel .ph b { font-size: 18px; }
+.panel .ph span { font-size: 15px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.panel:is(.hero, .warn, .bad, .next) .ph b { color: var(--c-on); }
+.holo { position: absolute; }
+.t { position: absolute; white-space: pre; line-height: 1.215; }
+.t.cut { overflow: hidden; text-overflow: ellipsis; }
+.t.ne { transform: translateX(-100%); text-align: right; }
+.t.n { transform: translateX(-50%); text-align: center; }
+.t.center { transform: translate(-50%, -50%); text-align: center; }
+#offline {
+  position: absolute; inset: 0 0 36px; display: flex; align-items: center; justify-content: center;
+  background: var(--c-bg); color: var(--c-dim); font-size: 28px; font-weight: 700;
+}
+
+/* a missile or a hit: the whole screen's edge pulses, whatever page is open */
+#alert {
+  --al: var(--c-red); position: absolute; inset: 0; z-index: 5; pointer-events: none; border: 6px solid var(--al);
+  animation: alert .7s ease-in-out infinite alternate;
+}
+#alert.amber { --al: var(--c-amber); animation-duration: 1.1s; }
+@keyframes alert { from { opacity: 1; } to { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { #alert { animation: none; } }
+
+/* A wide, short monitor (a Xeneon Edge, 2560x720): tabs along the top to tap, and the ship's lights along the bottom */
+#tabs, #lamps { display: none; }
+#stage.edge { width: 2048px; height: 576px; }
+.edge #tabs { position: absolute; left: 0; top: 0; width: 100%; height: 48px; display: flex; gap: 3px; padding-left: 8px; background: var(--bar); }
+.edge #tabs button { border: 0; background: none; color: var(--c-dim); font: 700 19px var(--font); min-width: 110px; padding: 0 16px; cursor: inherit; }
+.edge #tabs button.on { background: var(--c-mk); color: var(--c-on); }
+.edge #tabs button:active:not(.on) { background: var(--c-panel2); color: var(--c-text); }
+.edge footer { top: 540px; width: 2048px; gap: 20px; }
+.edge #foot-left { flex: none; min-width: 190px; max-width: 520px; }
+.edge #clock { position: absolute; right: 14px; top: -540px; line-height: 48px; font-size: 28px; }
+.edge #foot-place { position: absolute; right: 124px; top: -540px; line-height: 48px; font-size: 18px; max-width: 760px; }
+.edge #lamps { flex: 1; display: flex; gap: 4px; }
+.edge #lamps b { background: var(--c-panel); padding: 3px 9px; font-size: 14px; }
+.edge #name { display: none; }

@@ -1,0 +1,375 @@
+{
+  "_readme": "RS signature of ONE rock/gem/panel per entry; the game shows signature x count. From SC Signature Reader by Detonator-Orgun, used with permission. Values: UEX data via prospectorindex.com (4.10), cross-checked with citizen-starter-guide.com (4.10.2); wrecks: star-citizen.wiki. To change values, copy this file to %APPDATA%\\sc-log-overlay\\signatures.json and edit that copy.",
+  "game_version": "4.10.2",
+  "signatures": [
+    {
+      "name": "Ice",
+      "type": "Ship",
+      "signature": 4300,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Common",
+      "enabled": true
+    },
+    {
+      "name": "Aluminum",
+      "type": "Ship",
+      "signature": 4285,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Common",
+      "enabled": true
+    },
+    {
+      "name": "Iron",
+      "type": "Ship",
+      "signature": 4270,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Common",
+      "enabled": true
+    },
+    {
+      "name": "Silicon",
+      "type": "Ship",
+      "signature": 4255,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Common",
+      "enabled": true
+    },
+    {
+      "name": "Copper",
+      "type": "Ship",
+      "signature": 4240,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Common",
+      "enabled": true
+    },
+    {
+      "name": "Corundum",
+      "type": "Ship",
+      "signature": 4225,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Common",
+      "enabled": true
+    },
+    {
+      "name": "Quartz",
+      "type": "Ship",
+      "signature": 4210,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Common",
+      "enabled": true
+    },
+    {
+      "name": "Tin",
+      "type": "Ship",
+      "signature": 4195,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Common",
+      "enabled": true
+    },
+    {
+      "name": "Hephaestanite",
+      "type": "Ship",
+      "signature": 4180,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Common",
+      "enabled": true
+    },
+    {
+      "name": "Torite",
+      "type": "Ship",
+      "signature": 3900,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Uncommon",
+      "enabled": true
+    },
+    {
+      "name": "Agricium",
+      "type": "Ship",
+      "signature": 3885,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Uncommon",
+      "enabled": true
+    },
+    {
+      "name": "Tungsten",
+      "type": "Ship",
+      "signature": 3870,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Uncommon",
+      "enabled": true
+    },
+    {
+      "name": "Titanium",
+      "type": "Ship",
+      "signature": 3855,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Uncommon",
+      "enabled": true
+    },
+    {
+      "name": "Aslarite",
+      "type": "Ship",
+      "signature": 3840,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Uncommon",
+      "enabled": true
+    },
+    {
+      "name": "Laranite",
+      "type": "Ship",
+      "signature": 3825,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Uncommon",
+      "enabled": true
+    },
+    {
+      "name": "Bexalite",
+      "type": "Ship",
+      "signature": 3600,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Rare",
+      "enabled": true
+    },
+    {
+      "name": "Gold",
+      "type": "Ship",
+      "signature": 3585,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Rare",
+      "enabled": true
+    },
+    {
+      "name": "Borase",
+      "type": "Ship",
+      "signature": 3570,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Rare",
+      "enabled": true
+    },
+    {
+      "name": "Taranite",
+      "type": "Ship",
+      "signature": 3555,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Rare",
+      "enabled": true
+    },
+    {
+      "name": "Beryl",
+      "type": "Ship",
+      "signature": 3540,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Rare",
+      "enabled": true
+    },
+    {
+      "name": "Lindinium",
+      "type": "Ship",
+      "signature": 3400,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Epic",
+      "enabled": true
+    },
+    {
+      "name": "Riccite",
+      "type": "Ship",
+      "signature": 3385,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Epic",
+      "enabled": true
+    },
+    {
+      "name": "Ouratite",
+      "type": "Ship",
+      "signature": 3370,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Epic",
+      "enabled": true
+    },
+    {
+      "name": "Savrilium",
+      "type": "Ship",
+      "signature": 3200,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Legendary",
+      "enabled": true
+    },
+    {
+      "name": "Stileron",
+      "type": "Ship",
+      "signature": 3185,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Legendary",
+      "enabled": true
+    },
+    {
+      "name": "Quantainium",
+      "type": "Ship",
+      "signature": 3170,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "Legendary",
+      "enabled": true
+    },
+    {
+      "name": "C-type asteroid",
+      "type": "Asteroid",
+      "signature": 4700,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "",
+      "enabled": true
+    },
+    {
+      "name": "E-type asteroid",
+      "type": "Asteroid",
+      "signature": 4900,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "",
+      "enabled": true
+    },
+    {
+      "name": "M-type asteroid",
+      "type": "Asteroid",
+      "signature": 4850,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "",
+      "enabled": true
+    },
+    {
+      "name": "P-type asteroid",
+      "type": "Asteroid",
+      "signature": 4750,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "",
+      "enabled": true
+    },
+    {
+      "name": "Q-type asteroid",
+      "type": "Asteroid",
+      "signature": 4870,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "",
+      "enabled": true
+    },
+    {
+      "name": "S-type asteroid",
+      "type": "Asteroid",
+      "signature": 4720,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "",
+      "enabled": true
+    },
+    {
+      "name": "I-type asteroid",
+      "type": "Asteroid",
+      "signature": 4000,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "",
+      "enabled": false
+    },
+    {
+      "name": "ROC gems",
+      "type": "ROC",
+      "signature": 4000,
+      "min_count": 1,
+      "max_count": 25,
+      "rarity": "",
+      "enabled": true
+    },
+    {
+      "name": "Hand gems",
+      "type": "FPS",
+      "signature": 3000,
+      "min_count": 1,
+      "max_count": 25,
+      "rarity": "",
+      "enabled": true
+    },
+    {
+      "name": "Pingala seeds",
+      "type": "Harvestable",
+      "signature": 2000,
+      "min_count": 1,
+      "max_count": 12,
+      "rarity": "",
+      "enabled": true
+    },
+    {
+      "name": "Salvage panels",
+      "type": "Salvage",
+      "signature": 2000,
+      "min_count": 1,
+      "max_count": 15,
+      "rarity": "",
+      "enabled": true
+    },
+    {
+      "name": "Wreck: C2",
+      "type": "Salvage",
+      "signature": 2400,
+      "min_count": 1,
+      "max_count": 1,
+      "rarity": "",
+      "enabled": true
+    },
+    {
+      "name": "Wreck: 890 Jump",
+      "type": "Salvage",
+      "signature": 3000,
+      "min_count": 1,
+      "max_count": 1,
+      "rarity": "",
+      "enabled": true
+    },
+    {
+      "name": "Wreck: Ares Inferno",
+      "type": "Salvage",
+      "signature": 1850,
+      "min_count": 1,
+      "max_count": 1,
+      "rarity": "",
+      "enabled": true
+    },
+    {
+      "name": "Wreck: Avenger Titan",
+      "type": "Salvage",
+      "signature": 1700,
+      "min_count": 1,
+      "max_count": 1,
+      "rarity": "",
+      "enabled": true
+    }
+  ]
+}

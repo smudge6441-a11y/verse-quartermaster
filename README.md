@@ -192,7 +192,7 @@ with a swipe, the left and right arrow keys or a tap on the left or right. Keys 
 | SUIT | You on foot: health, oxygen, heart, food and water, the armour you have on, turning (drawn from your own copy of the game, see below), the temperatures the suit takes against what it is outside, and the weapons, magazines, grenades and MedPens you carry (from the game's log) |
 | BLUEPRINTS | Up to four blueprints you pick with *Show on data screen* on the Crafting tab: what each takes, ticked off with a tap, and what to get next: the material most of them still need, the best place for it and its scan signature |
 | LOGBOOK | This session: what you've made, kills, contracts, jumps, and landings with how soft they were (seen while the data screen is open). What came in on each of the last 7 days |
-| HANGAR | When the Executive Hangars next open and shut, and which compboards you have. The game doesn't send the time: set it with a tap as a light by the hangar turns green. The timings are players' own |
+| HANGAR | When the Executive Hangars next open and shut, and which compboards you have. The game doesn't send the time, so it comes from [Xyxyll's timer](https://exec.xyxyll.com). If that's out, set it yourself with a tap as a light by the hangar turns green |
 | MYPAGE | Four panels of your choosing, from twelve. Tap *Change* on one to swap it |
 
 The bar along the bottom has what's wrong (or that nothing is), where you are, your name in the game, the server and your money.
@@ -271,6 +271,7 @@ Setting the game up for this: [GAME-SETUP.md](GAME-SETUP.md).
 | [Strata](https://strata.celd.space/orefinder) (celd.space) | Where each ore is found. Needs your own free API key; non-commercial use only |
 | Jordessey via [VerseBase](https://verse-base.com/precision-jump.html), and [cstone.space](https://cstone.space) | Precision jump positions and the Aaron Halo's bands |
 | [BreakabilityChart](https://github.com/mort13/BreakabilityChart) by mort13 | The sum for whether a laser breaks a rock (MIT licence) |
+| [Xyxyll's timer](https://exec.xyxyll.com) (MIT licence) | When the Executive Hangars open and shut |
 | [exectimer.com](https://exectimer.com) and the wiki's guide | How long the Executive Hangars open and shut for |
 | [FleetYards](https://fleetyards.net) | Ship models for the data screen's holograms |
 | [Hangar Manager](https://exrelax.github.io/star-citizen-hangar-manager/) | Your pledges, read from the extension on your PC |
@@ -317,6 +318,7 @@ python3 tests/test_screen_window.py       # finding the data screen's browser, s
 python3 tests/test_actions.py             # every button has an action behind it
 python3 tests/test_parts.py               # what --setup fetches and keeps
 python3 tests/test_updates.py             # updating itself, with a real swap and restart
+python3 tests/test_netcache.py            # what it says when a site is down, and getting past the Wiki's stored errors
 ```
 
 Set `VQ_SCREEN_REPLAY` to one of `tests/screen/*.jsonl` before `run_fake.py` to give the data screen

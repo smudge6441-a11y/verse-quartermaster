@@ -14,7 +14,7 @@ body:
     attributes:
       label: Quartermaster version
       description: It's in the bottom line of the app.
-      placeholder: 1.0.0
+      placeholder: 1.0.1
     validations:
       required: true
   - type: input

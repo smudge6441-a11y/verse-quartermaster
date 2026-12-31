@@ -52,7 +52,7 @@ def _with_events(d):
 def _get(url, timeout=120):
     req = urllib.request.Request(url, headers={"User-Agent": "verse-quartermaster/1.0",
                                                "Accept": "application/json"})
-    with netcache.slot(url), urllib.request.urlopen(req, timeout=timeout) as r:
+    with netcache.slot(url), (netcache.wiki_open if url.startswith(WIKI) else urllib.request.urlopen)(req, timeout=timeout) as r:
         return json.load(r)
 
 

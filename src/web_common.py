@@ -185,7 +185,7 @@ class Job:
                     d = self.fn(False, self._progress, *args)
                 more, err = saved["stale"], ""
             except Exception as e:
-                d, more, err = None, saved["stale"], str(e) or e.__class__.__name__
+                d, more, err = None, saved["stale"], netcache.why(e)
                 traceback.print_exc()
             if not more:
                 return self._finish(d, err)
@@ -197,7 +197,7 @@ class Job:
         try:
             d, err = self.fn(force, self._progress, *args), ""
         except Exception as e:      # network down and no cache
-            d, err = None, str(e) or e.__class__.__name__
+            d, err = None, netcache.why(e)
             traceback.print_exc()
         self._finish(d, err)
 
@@ -256,7 +256,7 @@ class View:
         """The status line while the tab's data isn't there: progress, or why the download failed."""
         failed = next((j for j in self.jobs if j.err and j.data is None and not j.busy), None)
         if failed:
-            return {"text": {"status": f"Couldn't download {what}: {failed.err}. Check your connection, then Refresh."}}
+            return {"text": {"status": f"Couldn't download {what}: {failed.err}"}}
         busy = next((j for j in self.jobs if j.busy), None)
         return {"text": {"status": (busy.msg if busy else "") or f"Loading {what}…"}}
 

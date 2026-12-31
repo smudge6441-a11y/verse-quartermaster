@@ -110,7 +110,7 @@ j.start()
 check(wait(lambda: not j.busy) and j.data and not j.err, "UEX down: saved data kept")
 j = Job("t", lambda f, p: itemfinder._cached("none.json", 1, fleet._vehicles, f, p))
 j.start()
-check(wait(lambda: not j.busy) and j.data is None and j.err == "down", "UEX down and nothing saved: the error shows")
+check(wait(lambda: not j.busy) and j.data is None and j.err == "down. Try Refresh later.", "UEX down and nothing saved: the error shows")
 
 # The trade and wiki caches: expired data is taken in saved_first only, and never for a Refresh
 for m in (tradedata, wiki):

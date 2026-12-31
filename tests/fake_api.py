@@ -309,6 +309,9 @@ def uex_reports(path, req):
 
 
 def respond(url, req=None):
+    if "exec.xyxyll.com" in url:        # the Executive Hangar timer: an opening 100 minutes ago
+        opened = time.strftime("%Y-%m-%dT%H:%M:%S.000+00:00", time.gmtime(time.time() - 6000))
+        return f"const CYCLE_DRIFT_MS = 279;\nconst INITIAL_OPEN_TIME = new Date('{opened}');"
     u = urllib.parse.unquote(url)
     path = urllib.parse.urlparse(u).path
     q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)

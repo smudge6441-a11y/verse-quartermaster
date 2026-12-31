@@ -6,7 +6,9 @@ import json
 import math
 import os
 import re
+import threading
 import time
+from datetime import datetime
 
 import armour
 import crafting
@@ -585,8 +587,29 @@ class More:
 
     # ---------- the Executive Hangar ----------
     def hangar_now(self):
-        c = self.cfg.get("exec_hangar") or {}
-        return (hangar_clock.at(c["start"], time.time()), time.time() - c.get("set", 0)) if isinstance(c.get("start"), (int, float)) else (None, None)
+        """The clock, and how long ago you set it, or None if it's by the timer site. What you set counts for 12 hours, or until
+        the timer has been matched to the game since."""
+        self.hangar_sync()
+        c, site, now = self.cfg.get("exec_hangar") or {}, self.cfg.get("exec_site") or {}, time.time()
+        age = now - c.get("set", 0) if isinstance(c.get("start"), (int, float)) else None
+        if site and (age is None or age > hangar_clock.STALE or site["first"] > c.get("set", 0)):
+            return hangar_clock.at(hangar_clock.site_start(site, now), now), None
+        return (hangar_clock.at(c["start"], now), age) if age is not None else (None, None)
+
+    def hangar_sync(self):
+        """Read the timer site again if it's time to, in the background."""
+        if time.time() < getattr(self, "_hangar_next", 0):
+            return
+        self._hangar_next = time.time() + hangar_clock.RETRY
+
+        def work():
+            try:
+                self.cfg["exec_site"] = hangar_clock.fetch(time.time()) | {"read": time.time()}
+                self._hangar_next = time.time() + hangar_clock.AGAIN
+                self.cfg.save()
+            except (OSError, ValueError) as e:
+                print(f"hangar timer: {e}", flush=True)
+        threading.Thread(target=work, daemon=True, name="hangar-timer").start()
 
     @staticmethod
     def hm(sec):
@@ -632,17 +655,27 @@ class More:
             self.t(X0 + 486, y + 187, "Clear", "b18", TEXT, anchor="center")
             self.button(X0 + 426, y + 154, 124, 66, "board:clear")
         x = X0 + 567
-        self.panel(x, y, 441, h, "Set the clock")
+        site = self.cfg.get("exec_site") or {}
+        self.panel(x, y, 441, h, "Set the clock" if age is not None or not c else "Set it yourself")
         self.t(x + 14, y + 42, "Tap how many are green, as one turns", "r16", DIM)
         for i in range(1, 6):
             bx = x + 14 + (i - 1) * 84
             self.rect(bx, y + 76, bx + 76, y + 146, PANEL2)
             self.t(bx + 38, y + 111, i, "b31", TEXT, anchor="center")
             self.button(bx - 2, y + 70, 80, 82, f"light:{i}")
-        if c:
-            old = age > hangar_clock.STALE
-            self.t(x + 14, y + 166, f"Set {self.length(age)} ago" + (", so set it again if you can" if old else ""), "b16", AMBER if old else GREEN)
-        self.t(x + 14, y + 200, "Times worked out by players, not by the game", "r15", DIM)
+        if c and age is None:
+            seen = datetime.fromtimestamp(site["first"])
+            self.t(x + 14, y + 166, f"Set by Xyxyll's timer, checked {self.length(max(0, time.time() - site.get('read', 0)))} ago", "b16", GREEN)
+            self.t(x + 14, y + 200, f"They last matched it to the game on {seen.day} {seen:%B}", "r15", DIM)
+        else:
+            if c:
+                old = age > hangar_clock.STALE
+                self.t(x + 14, y + 166, f"Set {self.length(age)} ago" + (", so set it again if you can" if old else ""), "b16", AMBER if old else GREEN)
+            self.t(x + 14, y + 200, "Times worked out by players, not by the game", "r15", DIM)
+            if c and site:
+                self.rect(x + 331, y + 160, x + 427, y + 194, PANEL2)
+                self.t(x + 379, y + 177, "Use timer", "b17", TEXT, anchor="center")
+                self.button(x + 325, y + 152, 108, 50, "light:site")
 
     @staticmethod
     def length(sec):
@@ -897,6 +930,9 @@ class More:
                 got = [b for b in self.cfg.get("exec_boards") or [] if b in range(1, hangar_clock.BOARDS + 1)]
                 n = None if a == "clear" else int(a)
                 self.cfg["exec_boards"] = [] if n is None else [b for b in got if b != n] if n in got else sorted(got + [n]) if 1 <= n <= hangar_clock.BOARDS else got
+                self.cfg.save()
+            elif kind == "light" and a == "site":       # back to the timer site's time
+                self.cfg["exec_hangar"] = {}
                 self.cfg.save()
             elif kind == "light":
                 if not 1 <= int(a) <= 5:

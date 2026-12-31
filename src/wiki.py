@@ -26,7 +26,7 @@ CACHE_VERSION = 7
 def _get(url, timeout=90):
     req = urllib.request.Request(url, headers={"User-Agent": "verse-quartermaster/1.0",
                                                "Accept": "application/json"})
-    with netcache.slot(url), urllib.request.urlopen(req, timeout=timeout) as r:
+    with netcache.wiki_open(req, timeout) as r:
         return json.load(r)
 
 

@@ -813,8 +813,8 @@ class MoneyView(View):
         u = self.mine_uex.data
         if not u:
             err = self.mine_uex.err
-            return {"html": {"n_note": _esc(f"Couldn't download ore prices from UEX: {err}. Check your connection, "
-                                            "then Refresh." if err else "Loading ore prices from UEX…")}}
+            return {"html": {"n_note": _esc(f"Couldn't download ore prices from UEX: {err}"
+                                       if err else "Loading ore prices from UEX…")}}
         s = self.strata()
         systems = sorted({x["system"] for x in (s.get("locations") or {}).values() if x["system"]}
                          | {t["system"] for t in u["terminals"].values() if t["system"]})

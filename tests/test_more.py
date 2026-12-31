@@ -19,6 +19,7 @@ import screen          # noqa: E402
 import screen_pages    # noqa: E402
 
 gear._fetch = lambda todo: None        # never the real Wiki
+real_sync, screen.Screen.hangar_sync = screen.Screen.hangar_sync, lambda self: None      # nor the real timer
 fails = 0
 
 
@@ -180,6 +181,43 @@ s.snap = {**s.snap, "ship": {**sh, "landed": True}}
 s.see_touchdown(5)
 check(len(s.landings), 1, "a respawn on a pad isn't one")
 
+JS = "const CYCLE_DRIFT_MS = 279;\nconst INITIAL_OPEN_TIME = new Date('2026-12-23T19:49:17.924-04:00');"
+F = 1798069757.924
+got = hangar_clock.read(JS, F + 1000)
+check((got["first"], got["cycle"]), (F, 185 * 60 + 0.279), "the timer site's opening and cycle are read")
+for js, now in (("", F + 9), (JS.replace("279", "x"), F + 9), (JS, F - 9), (JS, F + 500 * 86400), (JS.replace("-04:00", ""), F + 9), (JS.replace("2026-12", "2026-99"), F + 9)):
+    try:
+        check(hangar_clock.read(js, now), "ValueError", "a changed script")
+    except ValueError:
+        check(True, True, "a script it can't use is refused")
+for n in (0, 1, 60):
+    o = F + n * got["cycle"]
+    a, b = (hangar_clock.at(hangar_clock.site_start(got, t), t) for t in (o - 1, o + 1))
+    check((a["open"], round(a["left"]), b["open"], round(b["left"])), (False, 1, True, 3599), f"opening {n} is on the second")
+now = time.time()
+site = {"first": now - 86400, "cycle": 11100.279, "read": now - 120}
+s = new(None, "HANGAR", exec_site=site)
+check((s.hangar_now()[1], "Xyxyll's timer, checked 2 min ago" in words(s)), (None, True), "the timer sets the clock")
+s.press("light:5")
+check((s.hangar_now()[0]["open"], "Use timer" in words(s)), (True, True), "what you tap counts over it")
+s.press("light:site")
+check((s.hangar_now()[1], "Use timer" in words(s)), (None, False), "until you go back to it")
+s = new(None, "HANGAR", exec_site=site, exec_hangar={"start": now, "set": now - 13 * 3600})
+check(s.hangar_now()[1], None, "or 12 hours are up")
+s = new(None, "HANGAR", exec_site=site | {"first": now - 60}, exec_hangar={"start": now, "set": now - 3600})
+check(s.hangar_now()[1], None, "or the timer is matched to the game again")
+s, fetched = new(None, "HANGAR"), []
+hangar_clock.fetch = lambda t: fetched.append(t) or {"first": t - 60, "cycle": 11100.279}
+for _ in range(3):
+    real_sync(s)
+    time.sleep(0.05)
+check((len(fetched), s.hangar_now()[0]["open"]), (1, True), "read once, not on every draw")
+hangar_clock.fetch = lambda t: hangar_clock.read("", t)
+s = new(None, "HANGAR")
+real_sync(s)
+time.sleep(0.05)
+check(("Set the clock" in words(s), s._hangar_next - time.time() < 301), (True, True), "no timer: you set it, and it tries again in 5 minutes")
+
 # ---- the map
 s = new("m60-scm")
 check((s.spot("MIC-L1 Shallow Frontier Station"), s.spot("Nowhere", "Hurston"), s.spot("Ruin Station")), ("MIC-L1", "Hurston", None), "places it knows")
@@ -188,7 +226,7 @@ check((s.spot("MIC-L1 Shallow Frontier Station"), s.spot("Nowhere", "Hurston"), 
 bad = []
 for f in (None, "foot", "ship", "landing", "turret", "m60-nav", "fuel-low"):
     for page in screen.PAGES[8:] + ["NAV", "MINING", "MENU"]:
-        for state in ({}, {"exec_hangar": {"start": time.time() - 7300, "set": time.time()}, "exec_boards": [1, 2, 3, 4, 5, 6, 7], "craft_want": ["Gun", "Hat"]}):
+        for state in ({}, {"exec_hangar": {"start": time.time() - 7300, "set": time.time()}, "exec_boards": [1, 2, 3, 4, 5, 6, 7], "craft_want": ["Gun", "Hat"], "exec_site": site}, {"exec_site": site}):
             for tap in (None, "space:2", "type:res"):
                 s = new(f, page, **state)
                 if tap:
